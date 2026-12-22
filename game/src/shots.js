@@ -1,79 +1,129 @@
-// The screenshot scenes behind ?shot=start|play|end. Each one plays the real rules forward from a
-// fresh world for a fixed number of steps, steered by a simple autopilot (look ahead each way the
-// paddle could move, keep clear of blocks, chase the lowest coin when that is safe), so the frame
-// is what a short game really looks like and the same seed always gives the same frame.
-import { FIELD, PLAYER, STEP } from './config.js';
-import { EVENT_OVER, KIND_BLOCK } from './world.js';
-import { SCREEN_OVER, SCREEN_PLAY, SCREEN_TITLE } from './render.js';
-
-const START_SECONDS = 5;
-const PLAY_SECONDS = 26;
-const END_LIMIT_SECONDS = 600;
-/**
- * How far ahead, in seconds, the autopilot checks each way it could move: the play scene's pilot
- * looks well ahead and keeps all its lives; the end scene's looks only a moment ahead, so it is
- * caught out once the blocks speed up, as a hurried player is.
- */
-const HORIZON_PLAY = 0.7;
-const HORIZON_END = 0.25;
-const SAMPLE = 1 / 30;
-const DIRECTIONS = [0, -1, 1];
-/** Extra room, each side, it keeps between the paddle and a block. */
-const MARGIN = 10;
-
-/** Seconds until moving in `direction` (-1, 0, 1) runs the paddle into a block; Infinity when it never does. */
-function timeToHit(state, direction, horizon) {
-  const player = state.player;
-  for (let t = SAMPLE; t <= horizon; t += SAMPLE) {
-    const x = Math.min(FIELD.width - player.width, Math.max(0, player.x + direction * PLAYER.speed * t));
-    for (let index = 0; index < state.items.length; index += 1) {
-      const item = state.items[index];
-      if (!item.active || item.kind !== KIND_BLOCK) continue;
-      const y = item.y + item.speed * t;
-      if (y + item.height > player.y && y < player.y + player.height && item.x < x + player.width + MARGIN && item.x + item.width > x - MARGIN) return t;
+// shots.js — deterministic ?shot=grid|race|item|win staging and shared autopilot helpers.
+function autopilotOptions(lane = 14) {
+  return { lane, cornerSkill: 0.98, driftSkill: 1.0, shortcutChance: 0.85, itemUse: 1.0 };
+}
+function attachAutopilot(race, lane = 14) {
+  race.player.ai = createAIState(race.player, race.rng, autopilotOptions(lane));
+  return race.player.ai;
+}
+function autopilotCountdownControls(race) {
+  return { throttle: race.countdownRemaining <= 0.38 ? 1 : 0, brake: 0, steer: 0, drift: false, useItem: false };
+}
+function runCountdown(race, fx, onEvent) {
+  for (let i = 0; i < 300 && race.phase === 'countdown'; i += 1) {
+    const ev = race.step(STEP, autopilotCountdownControls(race));
+    for (const e of ev) { if (onEvent) onEvent(e); if (fx) fx.emitEvent(e, race); }
+    if (fx) fx.update(STEP, race);
+  }
+}
+function prepareRun(game, seed, lane = 14, onEvent = null, useFx = true) {
+  const { race, fx } = game;
+  race.reset(seed);
+  if (fx) fx.reset();
+  attachAutopilot(race, lane);
+  const startEvents = race.beginCountdown();
+  for (const e of startEvents) if (onEvent) onEvent(e);
+  runCountdown(race, useFx ? fx : null, onEvent);
+}
+function rivalsNear(race, radius) {
+  const p = race.player;
+  let n = 0;
+  for (const k of race.karts) if (k !== p && Math.hypot(k.x - p.x, k.y - p.y) < radius) n += 1;
+  return n;
+}
+function nearestRival(race) {
+  const p = race.player;
+  let d = Infinity;
+  for (const k of race.karts) if (k !== p) d = Math.min(d, Math.hypot(k.x - p.x, k.y - p.y));
+  return d;
+}
+function stageShot(name, game) {
+  const key = name === 'race' || name === 'item' || name === 'win' ? name : 'grid';
+  const { race, fx, track } = game;
+  const out = { state: 'countdown', banner: null, toast: null, worldOpts: { warmOverlay: 0 } };
+  if (key === 'grid') {
+    race.reset(1);
+    if (fx) fx.reset();
+    race.beginCountdown();
+    for (let i = 0; i < 20 && race.phase === 'countdown' && race.countdownRemaining > 2.6; i += 1) {
+      race.step(STEP, { throttle: 0, brake: 0, steer: 0, drift: false, useItem: false });
+      if (fx) fx.update(STEP, race);
+    }
+    out.state = 'countdown';
+    out.worldOpts = { warmOverlay: 0.35 };
+    return out;
+  }
+  if (key === 'race') {
+    for (let seed = 1; seed <= 40; seed += 1) {
+      prepareRun(game, seed, 14 + (seed % 3) * 2);
+      for (let i = 0; i < Math.floor(42 / STEP) && race.phase === 'racing'; i += 1) {
+        const ev = race.step(STEP, computeAIControls(race.player, race, STEP));
+        for (const e of ev) if (fx) fx.emitEvent(e, race);
+        if (fx) fx.update(STEP, race);
+        if (race.phase !== 'racing') break;
+        const p = race.player, held = p.item.held;
+        const hasItem = held === 'firefly' || held === 'hornet' || held === 'dewdrop';
+        if (p.lap === 1 && hasItem && p.drifting && p.driftTier >= 1 && p.driftCharge >= 0.66 && rivalsNear(race, 195) >= 2 && !p.onShortcut && p.surface === 'track' && nearestRival(race) > 28) {
+          out.state = 'race';
+          out.worldOpts = { warmOverlay: 0.15 };
+          return out;
+        }
+      }
+    }
+    prepareRun(game, 1, 14);
+    for (let i = 0; i < Math.floor(30 / STEP) && race.phase === 'racing' && race.player.lap < 1; i += 1) {
+      const ev = race.step(STEP, computeAIControls(race.player, race, STEP));
+      for (const e of ev) if (fx) fx.emitEvent(e, race);
+      if (fx) fx.update(STEP, race);
+    }
+    out.state = 'race';
+    out.worldOpts = { warmOverlay: 0.15 };
+    return out;
+  }
+  if (key === 'item') {
+    for (let seed = 1; seed <= 50; seed += 1) {
+      prepareRun(game, seed, 12 + (seed % 4) * 2);
+      for (let i = 0; i < Math.floor(42 / STEP) && race.phase === 'racing'; i += 1) {
+        const ev = race.step(STEP, computeAIControls(race.player, race, STEP));
+        for (const e of ev) if (fx) fx.emitEvent(e, race);
+        if (fx) fx.update(STEP, race);
+        if (race.phase !== 'racing') break;
+        const p = race.player;
+        if (p.boostTime > 0 && p.boostKind === 'firefly' && rivalsNear(race, 240) >= 1 && !p.onShortcut) {
+          for (let k = 0; k < 9 && race.phase === 'racing'; k += 1) {
+            const ev2 = race.step(STEP, computeAIControls(race.player, race, STEP));
+            for (const e of ev2) if (fx) fx.emitEvent(e, race);
+            if (fx) fx.update(STEP, race);
+          }
+          out.state = 'race';
+          out.toast = { kind: 'toast', title: 'FIREFLY BOOST!', t: 0.34, max: 1.6, accent: '#ffd77a' };
+          out.worldOpts = { warmOverlay: 0.2 };
+          return out;
+        }
+      }
+    }
+    out.state = 'race';
+    out.toast = { kind: 'toast', title: 'FIREFLY BOOST!', t: 0.34, max: 1.6, accent: '#ffd77a' };
+    return out;
+  }
+  for (let seed = 1; seed <= 60; seed += 1) {
+    prepareRun(game, seed, 10 + (seed % 5) * 2, null, false);
+    for (let i = 0; i < Math.floor(70 / STEP) && race.phase === 'racing'; i += 1) race.step(STEP, computeAIControls(race.player, race, STEP));
+    if (race.phase !== 'player-done') continue;
+    const results = race.finishRace();
+    if (results.playerRank === 1) {
+      if (fx) { fx.reset(); for (let k = 0; k < 90; k += 1) fx.update(STEP, null); }
+      out.state = 'results';
+      out.worldOpts = { warmOverlay: 1 };
+      return out;
     }
   }
-  return Infinity;
-}
-
-/** Of the safe ways to move, the one toward the lowest coin (or the centre); else the one that is hit last. */
-function autopilot(state, horizon) {
-  const player = state.player;
-  let coin = null;
-  for (let index = 0; index < state.items.length; index += 1) {
-    const item = state.items[index];
-    if (item.active && item.kind !== KIND_BLOCK && (coin === null || item.y > coin.y)) coin = item;
+  if (race.phase === 'player-done') race.finishRace();
+  else if (race.phase === 'racing') {
+    for (let i = 0; i < Math.floor(70 / STEP) && race.phase === 'racing'; i += 1) race.step(STEP, computeAIControls(race.player, race, STEP));
+    if (race.phase === 'player-done') race.finishRace();
   }
-  const target = coin === null ? FIELD.width / 2 : coin.x + coin.width / 2;
-  const centre = player.x + player.width / 2;
-  const wanted = target > centre + 8 ? 1 : target < centre - 8 ? -1 : 0;
-  let best = wanted;
-  let bestTime = timeToHit(state, wanted, horizon);
-  for (let index = 0; index < DIRECTIONS.length && bestTime !== Infinity; index += 1) {
-    const time = timeToHit(state, DIRECTIONS[index], horizon);
-    if (time > bestTime) {
-      bestTime = time;
-      best = DIRECTIONS[index];
-    }
-  }
-  return best;
-}
-
-/**
- * Set `world` to the named scene (start, play or end; any other name is start) and return the
- * screen to draw over it and the best score to show.
- */
-export function stageShot(name, world) {
-  world.reset();
-  if (name !== 'play' && name !== 'end') {
-    for (let index = 0; index < START_SECONDS / STEP; index += 1) world.step(STEP, 0, true);
-    return { screen: SCREEN_TITLE, best: 0 };
-  }
-  const limit = name === 'end' ? END_LIMIT_SECONDS : PLAY_SECONDS;
-  const horizon = name === 'end' ? HORIZON_END : HORIZON_PLAY;
-  for (let index = 0; index < limit / STEP; index += 1) {
-    if (world.step(STEP, autopilot(world.state, horizon), false) & EVENT_OVER) break;
-  }
-  const over = world.state.lives === 0;
-  return { screen: over ? SCREEN_OVER : SCREEN_PLAY, best: world.state.score };
+  out.state = race.results ? 'results' : 'race';
+  out.worldOpts = { warmOverlay: 1 };
+  return out;
 }
