@@ -226,9 +226,9 @@ function drawResults(c, game) {
     T(c, String(row.place), cP, ry + 14, 38, i === 0 ? '#b07a1f' : i === 1 ? '#6d7785' : i === 2 ? '#a05a2c' : INK, 'center', SERIF);
     circ(c, cN + 16, ry + 30, 15, k.driver.ui); c.strokeStyle = 'rgba(42,32,24,0.85)'; c.lineWidth = 2; c.beginPath(); c.arc(cN + 16, ry + 30, 15, 0, TAU); c.stroke();
     TM(c, String(k.number), cN + 16, ry + 30, 17, '#231b15');
-    const nameW = T(c, row.isPlayer ? `${row.name} (you)` : row.name, cN + 44, ry + 16, 28, INK, 'left', SERIF);
-    if (i === 0) { const bx = cN + 44 + nameW + 14; c.fillStyle = PALETTE.vermilion; roundRect(c, bx, ry + 12, 92, 26, 13); c.fill(); TM(c, 'WINNER', bx + 46, ry + 25, 17, '#fff1d6'); }
-    T(c, formatTime(row.totalTime), cT, ry + 6, 28, INK, 'right', SERIF); T(c, i === 0 ? 'winner' : `+${row.gap.toFixed(2)}s`, cT, ry + 38, 20, PALETTE.inkSoft, 'right');
+    T(c, row.isPlayer ? `${row.name} (you)` : row.name, cN + 44, ry + 16, 28, INK, 'left', SERIF);
+    T(c, formatTime(row.totalTime), cT, ry + 6, 28, INK, 'right', SERIF);
+    T(c, i === 0 ? 'WINNER' : `+${row.gap.toFixed(2)}s`, cT, ry + 38, 20, i === 0 ? PALETTE.vermilionDeep : PALETTE.inkSoft, 'right');
     const fastest = res.fastestLap.kart === k && Number.isFinite(res.fastestLap.time);
     T(c, formatLap(row.bestLap), cB, ry + 12, 26, fastest ? PALETTE.vermilionDeep : INK, 'right', SERIF);
     if (fastest) T(c, '★ FASTEST', cB, ry + 39, 20, '#a87620', 'right');
