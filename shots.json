@@ -1,6 +1,6 @@
 [
   { "name": "1-recap.jpg", "query": "?shot=recap" },
   { "name": "2-grid.jpg", "query": "?shot=grid&seed=1" },
-  { "name": "3-race.jpg", "query": "?shot=race&seed=1&cam=chase" },
-  { "name": "4-item.jpg", "query": "?shot=item&seed=1&cam=chase" }
+  { "name": "3-pickup.jpg", "query": "?shot=pickup&seed=1&cam=chase" },
+  { "name": "4-finish.jpg", "query": "?shot=finish&seed=1&cam=chase" }
 ]

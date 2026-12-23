@@ -103,7 +103,7 @@ environments.
 
 ## Screenshot states (`?shot=name`, deterministic real simulation)
 
-The four shipped screenshots are `1-recap.jpg` (cover), `2-grid.jpg`, `3-race.jpg` and `4-item.jpg`.
+The four shipped screenshots are `1-recap.jpg` (cover), `2-grid.jpg`, `3-pickup.jpg` and `4-finish.jpg`.
 
 - `recap` — four-panel race-recap cover: real frames of the start grid, drift + Hornet race,
   Firefly boost on the soil shortcut, and the 1ST results, labelled in a race-poster frame with
@@ -112,11 +112,17 @@ The four shipped screenshots are `1-recap.jpg` (cover), `2-grid.jpg`, `3-race.jp
   LAP 1/3, POS 6/6, standings, ITEM slot, the "MIDNIGHT GARDEN GRAND PRIX" event subline, the
   mechanics strip "DRIFT TURBO · HOMING HORNET · DEWDROP SHIELD · SOIL CUT", the neutral
   `SOIL BED` sign, and a big "3" over the right garden.
-- `race` — mid-pack lap 2/3 (POS 6/6) in chase view: the player is drifting with tier-1 sparks,
+- `pickup` — chase view: the player's kart rolls through a pod (spark burst) and the HUD slot
+  settles on "ITEM — DEWDROP / dew shield" with an "ITEM GET: DEWDROP" toast; LAP 2/3, POS 4/6,
+  standings and rival karts in distinct colours behind.
+- `finish` — the player crosses the finish line first on lap 3/3: "FINISH / You crossed the line
+  — 1ST! / Tallying the rest of the field…" splash over the finish line with LAP 3/3, POS 1/6,
+  the winning kart at the checker and the chasers right behind.
+- `race` — optional (not shipped; the drift frame is cell 2 of the recap): mid-pack lap 2/3 (POS 6/6) in chase view: the player is drifting with tier-1 sparks,
   smoke, skid marks, the enlarged charge gauge and the "MINI-TURBO READY" HUD pill while a Hornet
   fired by the player spins a rival out beside the kart with an amber/orange shock ring and
   orbiting stars, "HORNET AWAY!" shown clear of both karts.
-- `item` — Firefly boost burning on the soil-bed shortcut furrow in chase view: larger kart,
+- `item` — optional (not shipped; the boost frame is cell 3 of the recap): Firefly boost burning on the soil-bed shortcut furrow in chase view: larger kart,
   flames, streaks, embers, pale soil clod/dust spray, "FIREFLY BOOST!" toast clear of the player,
   the persistent "SOIL CUT" pill at bottom-centre, and the HUD slot showing "FIREFLY — boost
   active!" beside the neutral `SOIL BED` sign.
@@ -125,7 +131,7 @@ The four shipped screenshots are `1-recap.jpg` (cover), `2-grid.jpg`, `3-race.jp
   full 6-kart standings with the player row reading "You" (no duplicated "(you)"), fastest-lap
   highlight and warm garden scene behind.
 
-`shots.json` lists the four shipped queries (`screenshots/1-recap.jpg` … `4-item.jpg`); add `&cam=chase`
+`shots.json` lists the four shipped queries (`screenshots/1-recap.jpg` … `4-finish.jpg`); add `&cam=chase`
 to a shot query to stage the same state with the chase camera snapped to the player (`cam=full` or
 omitted stays full-circuit). Test hooks:
 `?test=autopilot` lets the shared AI brain drive the player through the same physics (add

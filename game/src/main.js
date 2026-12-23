@@ -121,7 +121,7 @@ function runShotMode() {
   const s = stageShot(SHOT, game);
   game.state = s.state; game.banner = s.banner; game.toast = s.toast; game.worldOpts = s.worldOpts || { warmOverlay: 0 };
   renderer.setCameraMode(START_CHASE && s.state !== 'results' ? 'chase' : 'full', race, true);
-  game.time = 1.5; game.finishTime = 0; game.resultsTime = 0;
+  game.time = 1.5; game.finishTime = s.finishTime ?? 0; game.resultsTime = 0;
   let last = performance.now();
   function frame(now) {
     const dt = Math.min((now - last) / 1000, 0.1); last = now; game.time += dt; render(dt);

@@ -1,4 +1,4 @@
-// shots.js — deterministic ?shot=grid|race|item|win staging and shared autopilot helpers.
+// shots.js — deterministic ?shot=grid|race|item|pickup|finish|win staging and shared autopilot helpers.
 function autopilotOptions(lane = 14) {
   return { lane, cornerSkill: 0.98, driftSkill: 1.0, shortcutChance: 0.85, itemUse: 1.0 };
 }
@@ -61,7 +61,7 @@ function shotBoxClear(box) {
   return !shotOverlap(box, SHOT_TOAST_BOX);
 }
 function stageShot(name, game) {
-  const key = name === 'race' || name === 'item' || name === 'win' ? name : 'grid';
+  const key = name === 'race' || name === 'item' || name === 'pickup' || name === 'finish' || name === 'win' ? name : 'grid';
   const { race, fx, track } = game;
   const out = { state: 'countdown', banner: null, toast: null, worldOpts: { warmOverlay: 0 } };
   if (key === 'grid') {
@@ -182,6 +182,65 @@ function stageShot(name, game) {
     for (let seed = 1; seed <= 50; seed += 1) for (const lane of [12, 14, 16, 18]) if (tryItem(seed, lane)) return out;
     out.state = 'race';
     out.toast = { kind: 'toast', title: 'FIREFLY BOOST!', t: 0.34, max: 1.6, accent: '#ffd77a' };
+    return out;
+  }
+  if (key === 'pickup') {
+    const tryPickup = (seed, lane) => {
+      prepareRun(game, seed, lane);
+      let pickedAt = -1;
+      for (let i = 0; i < Math.floor(55 / STEP) && race.phase === 'racing'; i += 1) {
+        const p = race.player, ctl = computeAIControls(p, race, STEP);
+        ctl.useItem = false;
+        const ev = race.step(STEP, ctl);
+        for (const e of ev) {
+          if (fx) fx.emitEvent(e, race);
+          if (e.type === 'pickup' && e.kart === p) pickedAt = race.raceTime;
+        }
+        if (fx) fx.update(STEP, race);
+        if (race.phase !== 'racing') break;
+        if (pickedAt < 0) continue;
+        const p2 = race.player, since = race.raceTime - pickedAt;
+        // Hold the freshly rolled Dewdrop in the slot; wait out the roulette so the slot reads DEWDROP / dew shield.
+        if (p2.item.held !== 'dewdrop' || since < POD.rouletteTime + 0.12) continue;
+        const pb = shotBox(shotChaseView(race), p2.x, p2.y, 52, 68);
+        if (!shotBoxClear(pb)) continue;
+        out.state = 'race';
+        out.toast = { kind: 'toast', title: 'ITEM GET: DEWDROP', t: 0.3, max: 1.7, accent: '#9ff2ec' };
+        out.worldOpts = { warmOverlay: 0.15 };
+        return true;
+      }
+      return false;
+    };
+    for (let seed = 1; seed <= 60; seed += 1) for (const lane of [12, 16, 20]) if (tryPickup(seed, lane)) return out;
+    out.state = 'race';
+    out.toast = { kind: 'toast', title: 'ITEM GET: DEWDROP', t: 0.3, max: 1.7, accent: '#9ff2ec' };
+    out.worldOpts = { warmOverlay: 0.15 };
+    return out;
+  }
+  if (key === 'finish') {
+    for (let seed = 1; seed <= 80; seed += 1) {
+      prepareRun(game, seed, 10 + (seed % 5) * 2);
+      let crossed = false;
+      for (let i = 0; i < Math.floor(75 / STEP) && race.phase === 'racing'; i += 1) {
+        const p = race.player, ctl = computeAIControls(p, race, STEP);
+        const ev = race.step(STEP, ctl);
+        for (const e of ev) {
+          if (fx) fx.emitEvent(e, race);
+          if (e.type === 'finish' && e.kart === p && e.place === 1) crossed = true;
+        }
+        if (fx) fx.update(STEP, race);
+        if (crossed) break;
+      }
+      if (crossed) {
+        out.state = 'finish';
+        out.finishTime = 0.25;
+        out.worldOpts = { warmOverlay: 0 };
+        return out;
+      }
+    }
+    out.state = 'finish';
+    out.finishTime = 0.25;
+    out.worldOpts = { warmOverlay: 0 };
     return out;
   }
   for (let seed = 1; seed <= 60; seed += 1) {
