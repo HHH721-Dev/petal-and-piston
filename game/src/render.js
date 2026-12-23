@@ -293,11 +293,13 @@ function drawDriftMeter(c, k) {
 function drawParticles(c, fx, back = false) {
   c.save();
   for (const p of fx.particles) {
-    if (p.kind === 'smoke') continue;
     const isBack = p.kind === 'smoke' || p.kind === 'dust' || p.kind === 'clod';
     if (isBack !== back) continue;
     const k = clamp(p.life / p.maxLife, 0, 1);
-    if (p.kind === 'dust') {
+    if (p.kind === 'smoke') {
+      c.fillStyle = p.color; c.globalAlpha = k * 0.24;
+      c.beginPath(); c.arc(p.x, p.y, p.size * 1.6, 0, TAU); c.fill(); c.globalAlpha = 1;
+    } else if (p.kind === 'dust') {
       c.fillStyle = p.color; c.globalAlpha = k * 0.22;
       c.beginPath(); c.arc(p.x, p.y, p.size, 0, 6.2832); c.fill(); c.globalAlpha = 1;
     } else if (p.kind === 'spark') {
