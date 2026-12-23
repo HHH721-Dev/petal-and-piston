@@ -103,7 +103,7 @@ environments.
 
 ## Screenshot states (`?shot=name`, deterministic real simulation)
 
-`screenshots/1-recap.jpg` is the cover screenshot.
+The four shipped screenshots are `1-recap.jpg` (cover), `2-grid.jpg`, `3-race.jpg` and `4-item.jpg`.
 
 - `recap` — four-panel race-recap cover: real frames of the start grid, drift + Hornet race,
   Firefly boost on the soil shortcut, and the 1ST results, labelled in a race-poster frame with
@@ -120,11 +120,12 @@ environments.
   flames, streaks, embers, pale soil clod/dust spray, "FIREFLY BOOST!" toast clear of the player,
   the persistent "SOIL CUT" pill at bottom-centre, and the HUD slot showing "FIREFLY — boost
   active!" beside the neutral `SOIL BED` sign.
-- `win` — real results screen from a full simulated race the autopilot player wins: huge "1ST",
-  winner/ticket, total time, best lap, full 6-kart standings with the player row reading "You"
-  (no duplicated "(you)"), fastest-lap highlight and warm garden scene behind.
+- `win` — optional (not shipped; the finish is cell 4 of the recap): real results screen from a
+  full simulated race the autopilot player wins: huge "1ST", winner/ticket, total time, best lap,
+  full 6-kart standings with the player row reading "You" (no duplicated "(you)"), fastest-lap
+  highlight and warm garden scene behind.
 
-`shots.json` lists these five queries (`screenshots/1-recap.jpg` … `5-finish.jpg`); add `&cam=chase`
+`shots.json` lists the four shipped queries (`screenshots/1-recap.jpg` … `4-item.jpg`); add `&cam=chase`
 to a shot query to stage the same state with the chase camera snapped to the player (`cam=full` or
 omitted stays full-circuit). Test hooks:
 `?test=autopilot` lets the shared AI brain drive the player through the same physics (add
