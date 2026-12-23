@@ -12,7 +12,8 @@ synthesized WebAudio, no libraries, no network, no image or audio files.
   also runs from `file://` in stock Chrome without a local server.
 - **Controls:** `W`/`↑` throttle · `S`/`↓` brake/reverse · `A`/`D` or `←`/`→` steer ·
   hold `SPACE` while steering to drift (release to fire a charged mini-turbo) · `E`/`F` use item ·
-  `ENTER` start / restart · `P`/`ESC` pause · `R` reset kart to track · `M` mute.
+  `C` toggle full-circuit / chase camera · `ENTER` start / restart · `P`/`ESC` pause ·
+  `R` reset kart to track · `M` mute.
 - **Rocket start:** hold throttle during the last half-second of the countdown (as the "1" fades)
   to launch with a boost. Pressing too early gives no rocket.
 - **Touch:** on touch devices (or `?touch=1`) large on-screen buttons appear for left/right,
@@ -21,8 +22,10 @@ synthesized WebAudio, no libraries, no network, no image or audio files.
 ## Race flow
 
 `title → countdown (3-2-1-GO) → race → paused ↔ race → FINISH → results → Enter restarts`.
-Three laps, six karts (player starts 6th on a staggered grid). The full circuit, checker line,
-pod rows and HUD are visible in one 1280x720 frame scaled to the window. Lap 2 shows a "LAP 2/3"
+Three laps, six karts (player starts 6th on a staggered grid). The default camera shows the full
+circuit, checker line, pod rows and HUD in one 1280x720 frame scaled to the window; `C` snaps to a
+smooth-following ~1.6× chase camera clamped to the world edges with the HUD kept full-frame, and
+shows a small "CHASE CAM · C" reminder while zoomed. Lap 2 shows a "LAP 2/3"
 banner and lap 3 a "FINAL LAP" banner; FINISH splashes before the results table. Positions are
 tracked with ordered sector checkpoints (25/50/75%) so a spin across the line cannot fake a lap.
 The pause menu shows controls; `R` snaps the player back to the centreline if stuck, and an
@@ -85,26 +88,31 @@ environments.
 | `ai.js` | Rival drivers and test autopilot: line following, speed planning, drifts, avoidance, items, rubber band |
 | `effects.js` | Particles, skid trails, bursts, rings, ambient fireflies, screen shake |
 | `audio.js` | WebAudio engine/hiss loops and synthesized one-shots/fanfare |
-| `input.js` | Keyboard + touch input, latched one-shot actions |
+| `input.js` | Keyboard + touch input, latched one-shot actions (including `C` camera toggle) |
 | `scenery.js` | Static diorama painter (lawn, track, curbs, checker, grid, hedges, glasshouse, pond, soil bed, flowers, lanterns) |
-| `render.js` | Dynamic layer: scenery blit, koi, pods, trails, hornets, kart sprites, flames, shields, drift meters, particles, vignette |
-| `hud.js` | HUD tickets/standings/item slot, banners, emblem/icons, title, pause, FINISH, results |
+| `render.js` | Dynamic layer: camera transform (full/chase), scenery blit, koi, pods, trails, hornets, kart sprites, flames, shields, drift meters, particles/fireflies, vignette |
+| `hud.js` | HUD tickets/standings/item slot, event subline, banners, countdown fact strip, emblem/icons, title, pause, FINISH, results |
 | `race.js` | Race rules + fixed-step simulation, countdown/rocket start, laps, standings, fast-forward to results |
-| `shots.js` | Deterministic screenshot staging (`?shot=`) and autopilot helpers |
+| `shots.js` | Deterministic screenshot staging (`?shot=`, camera chosen by `&cam=chase`) and autopilot helpers |
 | `main.js` | Boot, state machine, fixed-step loop, screenshot/test query flags, `window.__petal` debug API |
 
 ## Screenshot states (`?shot=name`, deterministic real simulation)
 
 - `grid` — cover: countdown on the start grid with all six karts, checker line, pods, full HUD,
-  LAP 1/3, POS 6/6, standings, ITEM slot, and a big "3" over the right garden.
-- `race` — mid-race lap 2/3: player drifting with tier sparks and charge meter, held Firefly/Hornet/
-  Dewdrop in the HUD slot, tight pack, skid marks and positions changing.
-- `item` — Firefly boost burning on the track: flames, streaks, embers, "FIREFLY BOOST!" toast and
-  the HUD slot showing "FIREFLY — boost active!".
+  LAP 1/3, POS 6/6, standings, ITEM slot, the "MIDNIGHT GARDEN GRAND PRIX" event subline, the
+  "3 LAPS · 6 KARTS · 4 ITEMS · 1 SOIL SHORTCUT" strip, the two-line SOIL BED/SHORTCUT sign, and a
+  big "3" over the right garden.
+- `race` — mid-race lap 2/3 in chase view: larger player and tight pack, drifting with tier sparks
+  and charge meter, held Firefly/Hornet/Dewdrop in the HUD slot, skid marks and positions changing.
+- `item` — Firefly boost burning on the track in chase view: larger kart, flames, streaks, embers,
+  "FIREFLY BOOST!" toast clear of the player, and the HUD slot showing "FIREFLY — boost active!".
 - `win` — real results screen from a full simulated race the autopilot player wins: huge "1ST",
   winner/ticket, total time, best lap, full 6-kart standings with fastest-lap highlight and
   warm garden scene behind.
 
-`shots.json` lists these four queries (`screenshots/1-grid.jpg` … `4-finish.jpg`). Test hooks:
+`shots.json` lists these four queries (`screenshots/1-grid.jpg` … `4-finish.jpg`); add `&cam=chase`
+to a shot query to stage the same state with the chase camera snapped to the player (`cam=full` or
+omitted stays full-circuit). Test hooks:
 `?test=autopilot` lets the shared AI brain drive the player through the same physics (add
-`&speed=N` to fast-forward), and `window.__petal.snapshot()` exposes read-only live state.
+`&speed=N` to fast-forward), and `window.__petal.snapshot()` exposes read-only live state including
+`camera: { mode, zoom }`.

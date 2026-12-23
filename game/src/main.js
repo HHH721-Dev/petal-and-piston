@@ -4,6 +4,7 @@ const PARAMS = new URLSearchParams(window.location.search);
 const SHOT = PARAMS.get('shot'), TEST_MODE = PARAMS.get('test');
 const FIXED_SEED = PARAMS.has('seed') && Number.isInteger(Number.parseInt(PARAMS.get('seed') ?? '', 10)) ? Number.parseInt(PARAMS.get('seed'), 10) >>> 0 : null;
 const TEST_SPEED = TEST_MODE ? Math.min(8, Math.max(1, Number.parseFloat(PARAMS.get('speed') ?? '1') || 1)) : 1;
+const START_CHASE = PARAMS.get('cam') === 'chase';
 const canvas = document.getElementById('game'), statusEl = document.getElementById('status'), touchRoot = document.getElementById('touch');
 const touch = detectTouch() || PARAMS.get('touch') === '1';
 if (touch) document.body.classList.add('touch');
@@ -58,11 +59,18 @@ function resetPlayerToTrack() {
   track.resetKart(race.player); race.player.prevS = race.player.s; race.autoResetNotice = 1.8;
   setToast('RESET TO TRACK', '#f3e7cd', 1.2); fx.ring(race.player.x, race.player.y, '#f3e7cd', 0.5, 10, 42);
 }
+function toggleCamera() {
+  if (game.state === 'results') return;
+  const chase = renderer.camera.mode !== 'chase';
+  renderer.setCameraMode(chase ? 'chase' : 'full', race, true);
+  announce(chase ? 'Chase camera on' : 'Full circuit camera');
+}
 function handleActions(a) {
   if (a & ACTION_MUTE) { audio.arm(); game.muted = audio.toggleMute(); }
   if (a & ACTION_PAUSE) { if (game.state === 'paused') resumeFromPause(); else pauseGame(); }
   if (a & ACTION_CONFIRM) { if (game.state === 'title' || game.state === 'results') startRace(); else if (game.state === 'paused') resumeFromPause(); }
   if (a & ACTION_RESET) resetPlayerToTrack();
+  if (a & ACTION_CAM) toggleCamera();
 }
 function playerControls() {
   if (TEST_MODE === 'autopilot' && race.player.ai) {
@@ -89,8 +97,10 @@ function updateEngineSound() {
   else if (game.state === 'countdown') { const th = input.controls().throttle > 0.5 || TEST_MODE === 'autopilot'; audio.updateEngine(th ? 0.14 : 0.03, th ? 1 : 0, false, false, true); }
   else audio.updateEngine(0, 0, false, false, false);
 }
-function render() {
+function render(dt = 0) {
   const st = game.state;
+  if (st === 'results') { if (renderer.camera.mode !== 'full') renderer.setCameraMode('full', race, true); }
+  else renderer.updateCamera(dt, race);
   renderer.drawWorld(race, fx, { time: game.time, warmOverlay: st === 'results' ? 1 : st === 'title' ? 0.3 : (game.worldOpts.warmOverlay || 0), showPods: true, petals: true });
   renderer.beginOverlay();
   drawHud(renderer.ctx, game);
@@ -100,10 +110,11 @@ function runShotMode() {
   game.shotMode = true;
   const s = stageShot(SHOT, game);
   game.state = s.state; game.banner = s.banner; game.toast = s.toast; game.worldOpts = s.worldOpts || { warmOverlay: 0 };
+  renderer.setCameraMode(START_CHASE && s.state !== 'results' ? 'chase' : 'full', race, true);
   game.time = 1.5; game.finishTime = 0; game.resultsTime = 0;
   let last = performance.now();
   function frame(now) {
-    const dt = Math.min((now - last) / 1000, 0.1); last = now; game.time += dt; render();
+    const dt = Math.min((now - last) / 1000, 0.1); last = now; game.time += dt; render(dt);
     shotFrames += 1; if (shotFrames >= 3) window.__shotReady = true;
     requestAnimationFrame(frame);
   }
@@ -111,6 +122,7 @@ function runShotMode() {
 }
 function runInteractive() {
   race.reset(FIXED_SEED !== null ? FIXED_SEED : 20261223); fx.reset(); game.state = 'title';
+  renderer.setCameraMode(START_CHASE ? 'chase' : 'full', race, true);
   let acc = 0, last = performance.now();
   function frame(now) {
     requestAnimationFrame(frame);
@@ -130,7 +142,7 @@ function runInteractive() {
       }
     } else if (game.state === 'results') { game.resultsTime += dt; game.time += dt; fx.update(dt, null); updateOverlays(dt); }
     else if (game.state === 'title') { game.time += dt; fx.update(dt, null); }
-    updateEngineSound(); render();
+    updateEngineSound(); render(dt);
   }
   requestAnimationFrame(frame);
 }
@@ -146,6 +158,7 @@ window.__petal = {
     pods: race.pods.map((p) => ({ active: p.active, timer: +p.timer.toFixed(2) })),
     hornets: race.hornets.map((h) => ({ x: +h.x.toFixed(1), y: +h.y.toFixed(1), owner: h.owner.name, target: h.target?.name })),
     muted: game.muted,
+    camera: { mode: renderer.camera.mode, zoom: +renderer.camera.zoom.toFixed(3) },
     results: race.results ? {
       playerRank: race.results.playerRank, winner: race.results.winner.name,
       fastestLap: { name: race.results.fastestLap.kart?.name, time: +race.results.fastestLap.time.toFixed(3) },

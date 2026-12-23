@@ -13,6 +13,7 @@ function hexA(hex, a) {
 }
 function createRenderer(canvas, track) {
   const c = canvas.getContext('2d'), sc = createScenery(track), view = { scale: 1, x: 0, y: 0, ratio: 1 };
+  const camera = { mode: 'full', zoom: 1, targetZoom: 1, cx: FIELD.width / 2, cy: FIELD.height / 2, chaseZoom: 1.6, anchorY: 420, lookAhead: 28 };
   function resize() {
     const ratio = Math.min(window.devicePixelRatio || 1, 2), w = Math.max(1, Math.round(window.innerWidth * ratio)), h = Math.max(1, Math.round(window.innerHeight * ratio));
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
@@ -22,10 +23,56 @@ function createRenderer(canvas, track) {
   window.addEventListener('resize', resize); resize();
   function beginWorld(sx = 0, sy = 0) {
     c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = PALETTE.night; c.fillRect(0, 0, canvas.width, canvas.height);
-    c.setTransform(view.scale, 0, 0, view.scale, view.x + sx * view.scale, view.y + sy * view.scale);
+    // Clip to the 1280x720 virtual frame so the zoomed world never spills into letterbox bars.
+    c.save(); c.setTransform(view.scale, 0, 0, view.scale, view.x, view.y);
+    c.beginPath(); c.rect(0, 0, FIELD.width, FIELD.height); c.clip();
+    const z = camera.zoom, cx = camera.cx, cy = camera.cy;
+    c.setTransform(view.scale * z, 0, 0, view.scale * z, view.x + (640 - cx * z + sx) * view.scale, view.y + (360 - cy * z + sy) * view.scale);
     c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
   }
   function beginOverlay() { c.setTransform(view.scale, 0, 0, view.scale, view.x, view.y); }
+  function clampCenter(tx, ty, z) {
+    const hw = FIELD.width / (2 * z), hh = FIELD.height / (2 * z);
+    return [clamp(tx, hw, FIELD.width - hw), clamp(ty, hh, FIELD.height - hh)];
+  }
+  function desiredChaseCenter(race, z) {
+    const p = race.player, dx = Math.cos(p.heading || 0), dy = Math.sin(p.heading || 0);
+    const tx = p.x + dx * camera.lookAhead;
+    const ty = p.y + dy * camera.lookAhead + (360 - camera.anchorY) / z;
+    return clampCenter(tx, ty, z);
+  }
+  function snapCamera(race) {
+    if (camera.mode === 'chase') {
+      camera.zoom = camera.chaseZoom; camera.targetZoom = camera.chaseZoom;
+      const [cx, cy] = desiredChaseCenter(race, camera.zoom);
+      camera.cx = cx; camera.cy = cy;
+    } else {
+      camera.zoom = 1; camera.targetZoom = 1; camera.cx = FIELD.width / 2; camera.cy = FIELD.height / 2;
+    }
+  }
+  function setCameraMode(mode, race, snap = true) {
+    camera.mode = mode === 'chase' ? 'chase' : 'full';
+    camera.targetZoom = camera.mode === 'chase' ? camera.chaseZoom : 1;
+    if (snap) snapCamera(race);
+  }
+  function updateCamera(dt, race) {
+    if (!race) return;
+    if (camera.mode === 'chase') {
+      const kz = 1 - Math.exp(-dt * 10);
+      camera.zoom += (camera.chaseZoom - camera.zoom) * kz;
+      if (Math.abs(camera.zoom - camera.chaseZoom) < 0.0005) camera.zoom = camera.chaseZoom;
+      const [tx, ty] = desiredChaseCenter(race, camera.zoom);
+      const kc = 1 - Math.exp(-dt * 8);
+      camera.cx += (tx - camera.cx) * kc; camera.cy += (ty - camera.cy) * kc;
+      const [cx, cy] = clampCenter(camera.cx, camera.cy, camera.zoom);
+      camera.cx = cx; camera.cy = cy;
+    } else {
+      const k = 1 - Math.exp(-dt * 12);
+      camera.zoom += (1 - camera.zoom) * k;
+      camera.cx += (FIELD.width / 2 - camera.cx) * k; camera.cy += (FIELD.height / 2 - camera.cy) * k;
+      if (Math.abs(camera.zoom - 1) < 0.001 && Math.abs(camera.cx - FIELD.width / 2) < 0.01) { camera.zoom = 1; camera.cx = FIELD.width / 2; camera.cy = FIELD.height / 2; }
+    }
+  }
   function drawWorld(race, fx, opt = {}) {
     const time = opt.time ?? 0;
     beginWorld(fx ? fx.shakeX : 0, fx ? fx.shakeY : 0);
@@ -43,13 +90,16 @@ function createRenderer(canvas, track) {
     if (opt.dimWorld) { c.fillStyle = 'rgba(5,12,20,0.45)'; c.fillRect(0, 0, FIELD.width, FIELD.height); }
     if (opt.showPods !== false) for (const pod of race.pods) drawPod(c, pod, time);
     if (fx) drawTrails(c, fx);
+    if (fx) drawParticles(c, fx, true);
     for (const h of race.hornets) drawHornet(c, h, time);
     for (const kart of [...race.karts].sort((a, b) => a.y - b.y)) drawKart(c, kart, time);
+    if (fx) { drawParticles(c, fx, false); drawFireflies(c, fx, time); }
     if (opt.warmOverlay) drawWarmOverlay(c, opt.warmOverlay);
     drawVignette(c);
     if (fx && fx.flash > 0) { c.fillStyle = `rgba(255,244,220,${fx.flash * 0.25})`; c.fillRect(0, 0, FIELD.width, FIELD.height); }
+    c.restore();
   }
-  return { ctx: c, view, resize, beginWorld, beginOverlay, drawWorld };
+  return { ctx: c, view, camera, resize, beginWorld, beginOverlay, drawWorld, setCameraMode, snapCamera, updateCamera };
 }
 function drawWarmOverlay(c, s) {
   const g = c.createRadialGradient(420, 430, 60, 560, 400, 760);
@@ -211,27 +261,30 @@ function drawDriftMeter(c, k) {
   }
   c.restore();
 }
-function drawParticles(c, fx) {
+function drawParticles(c, fx, back = false) {
   c.save();
   for (const p of fx.particles) {
+    if (p.kind === 'smoke') continue;
+    const isBack = p.kind === 'smoke' || p.kind === 'dust' || p.kind === 'clod';
+    if (isBack !== back) continue;
     const k = clamp(p.life / p.maxLife, 0, 1);
-    if (p.kind === 'smoke' || p.kind === 'dust') {
-      c.fillStyle = p.color; c.globalAlpha = k * (p.kind === 'smoke' ? 0.24 : 0.32);
-      c.beginPath(); c.arc(p.x, p.y, p.size * 1.6, 0, 6.2832); c.fill(); c.globalAlpha = 1;
+    if (p.kind === 'dust') {
+      c.fillStyle = p.color; c.globalAlpha = k * 0.22;
+      c.beginPath(); c.arc(p.x, p.y, p.size, 0, 6.2832); c.fill(); c.globalAlpha = 1;
     } else if (p.kind === 'spark') {
-      c.globalCompositeOperation = 'lighter'; c.strokeStyle = p.color; c.globalAlpha = Math.min(1, k * 1.5); c.lineWidth = p.size; c.lineCap = 'round';
-      c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * 0.045, p.y - p.vy * 0.045); c.stroke();
-      c.fillStyle = p.color; c.globalAlpha = Math.min(1, k * 0.7); c.beginPath(); c.arc(p.x, p.y, p.size * 1.8, 0, 6.2832); c.fill();
-      c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+      c.strokeStyle = p.color; c.globalAlpha = Math.min(1, k * 1.5); c.lineWidth = p.size * 1.1; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * 0.06, p.y - p.vy * 0.06); c.stroke();
+      c.fillStyle = p.color; c.globalAlpha = Math.min(1, k * 0.5); c.beginPath(); c.arc(p.x, p.y, p.size * 1.15, 0, 6.2832); c.fill();
+      c.globalAlpha = 1;
     } else if (p.kind === 'ember') {
-      c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(1, k * 1.5); c.fillStyle = p.color;
-      const r = p.size * 1.7 * (0.6 + k * 0.6);
+      c.globalAlpha = Math.min(1, k * 1.4); c.fillStyle = p.color;
+      const r = p.size * 1.15 * (0.6 + k * 0.6);
       c.beginPath(); c.arc(p.x, p.y, r, 0, 6.2832); c.fill();
-      c.globalAlpha = Math.min(1, k * 0.4); c.beginPath(); c.arc(p.x, p.y, r * 2, 0, 6.2832); c.fill();
-      c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+      c.globalAlpha = Math.min(1, k * 0.22); c.beginPath(); c.arc(p.x, p.y, r * 1.9, 0, 6.2832); c.fill();
+      c.globalAlpha = 1;
     } else if (p.kind === 'streak') {
-      c.globalCompositeOperation = 'lighter'; c.strokeStyle = p.color; c.globalAlpha = Math.min(1, k * 1.1); c.lineWidth = p.size; c.lineCap = 'round';
-      c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x + p.dirx * p.len, p.y + p.diry * p.len); c.stroke(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+      c.strokeStyle = p.color; c.globalAlpha = Math.min(1, k * 1.1); c.lineWidth = p.size; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x + p.dirx * p.len, p.y + p.diry * p.len); c.stroke(); c.globalAlpha = 1;
     } else if (p.kind === 'clod') {
       c.fillStyle = p.color; c.globalAlpha = Math.min(1, k * 1.6); c.save(); c.translate(p.x, p.y); c.rotate(p.rot || 0); c.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.8); c.restore(); c.globalAlpha = 1;
     } else if (p.kind === 'ring') {

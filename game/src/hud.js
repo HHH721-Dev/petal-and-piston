@@ -61,8 +61,8 @@ function drawPaper(c, x, y, w, h, opt = {}) {
   c.fillStyle = PALETTE.vermilion; roundRect(c, x + 8, y + 12, 4, 15, 2); c.fill(); c.restore();
 }
 function drawTopBand(c) {
-  const g = c.createLinearGradient(0, 0, 0, 108); g.addColorStop(0, 'rgba(5,13,21,0.86)'); g.addColorStop(0.72, 'rgba(5,13,21,0.55)'); g.addColorStop(1, 'rgba(5,13,21,0)');
-  c.fillStyle = g; c.fillRect(0, 0, FIELD.width, 108);
+  const g = c.createLinearGradient(0, 0, 0, 118); g.addColorStop(0, 'rgba(5,13,21,0.86)'); g.addColorStop(0.72, 'rgba(5,13,21,0.55)'); g.addColorStop(1, 'rgba(5,13,21,0)');
+  c.fillStyle = g; c.fillRect(0, 0, FIELD.width, 118);
 }
 function drawLapPosTicket(c, race) {
   const { x, y, w, h } = HUD.topLeft, p = race.player;
@@ -73,12 +73,13 @@ function drawLapPosTicket(c, race) {
 }
 function drawTimerBlock(c, race) {
   const cx = HUD.timerCenter.x, p = race.player;
-  drawEmblem(c, cx - 160, 27, 29); SP(c, 'PETAL & PISTON', cx + 10, 10, 25, 1.6, 'center', PALETTE.cream, SERIF, 'rgba(8,16,24,0.75)', 4, 'rgba(0,0,0,0.65)');
-  TS(c, formatTime(race.phase === 'countdown' ? 0 : race.raceTime), cx, 42, 32, PALETTE.paper, 'center', 'rgba(6,14,22,0.85)', 5);
+  drawEmblem(c, cx - 162, 31, 27); SP(c, 'PETAL & PISTON', cx + 10, 7, 24, 1.6, 'center', PALETTE.cream, SERIF, 'rgba(8,16,24,0.75)', 4, 'rgba(0,0,0,0.65)');
+  SP(c, 'MIDNIGHT GARDEN GRAND PRIX', cx + 2, 35, 13, 1.7, 'center', '#e9c27c', SANS, 'rgba(6,14,22,0.85)', 3);
+  TS(c, formatTime(race.phase === 'countdown' ? 0 : race.raceTime), cx, 52, 30, PALETTE.paper, 'center', 'rgba(6,14,22,0.85)', 5);
   const cur = p.lap >= 0 && race.phase !== 'countdown' ? Math.max(0, race.raceTime - p.lapStart) : 0;
   const fast = race.fastestLap.kart === p && Number.isFinite(race.fastestLap.time) && p.bestLap > 0 && Math.abs(p.bestLap - race.fastestLap.time) < 1e-6;
-  TS(c, `LAP ${formatLap(cur)}   ·   BEST ${p.bestLap > 0 ? formatLap(p.bestLap) : '--.--'}`, cx, 79, 20, fast ? '#ffd77a' : PALETTE.cream, 'center', 'rgba(6,14,22,0.85)', 4);
-  if (fast) circ(c, cx + 152, 90, 4, '#ffd77a');
+  TS(c, `LAP ${formatLap(cur)}   ·   BEST ${p.bestLap > 0 ? formatLap(p.bestLap) : '--.--'}`, cx, 88, 18, fast ? '#ffd77a' : PALETTE.cream, 'center', 'rgba(6,14,22,0.85)', 4);
+  if (fast) circ(c, cx + 152, 98, 4, '#ffd77a');
 }
 function drawItemSlot(c, race, game) {
   const { x, y, w, h } = HUD.itemSlot, p = race.player, held = p.item.held;
@@ -138,6 +139,11 @@ function drawCountdown(c, race) {
     c.save(); c.globalAlpha = 0.92; c.font = `bold 22px ${SANS}`; const tw = c.measureText(hint).width + 48;
     c.fillStyle = 'rgba(8,16,24,0.78)'; roundRect(c, 640 - tw / 2, 528, tw, 44, 22); c.fill(); c.strokeStyle = 'rgba(230,194,124,0.65)'; c.lineWidth = 1.6; c.stroke();
     TM(c, hint, 640, 550, 22, '#ffe6b0'); c.restore();
+    const spec = '3 LAPS · 6 KARTS · 4 ITEMS · 1 SOIL SHORTCUT';
+    c.save(); c.font = `bold 21px ${SANS}`; const sw = c.measureText(spec).width + 64;
+    c.fillStyle = 'rgba(8,16,24,0.84)'; roundRect(c, 640 - sw / 2, 660, sw, 40, 20); c.fill();
+    c.strokeStyle = 'rgba(230,194,124,0.65)'; c.lineWidth = 1.6; c.stroke();
+    TM(c, spec, 640, 680, 21, '#f3e7cd'); c.restore();
   } else if (race.goFlash > 0) {
     const k = race.goFlash / 0.85, pop = 1 + (1 - k) * 0.25;
     c.save(); c.translate(1118, 528); c.globalAlpha = Math.min(1, k * 2.4); c.scale(pop, pop);
@@ -155,13 +161,15 @@ function drawTitle(c, game) {
   c.save(); c.translate(640, 228); c.rotate(Math.PI / 4); c.fillStyle = '#e9c27c'; c.fillRect(-5, -5, 10, 10); c.restore();
   drawPaper(c, 210, 252, 860, 326, { radius: 14 });
   T(c, 'THREE LAPS THROUGH THE AFTER-RAIN GARDEN', 640, 270, 25, PALETTE.vermilionDeep, 'center', SERIF);
-  const rows = [['THROTTLE', 'W / ↑'], ['BRAKE · REVERSE', 'S / ↓'], ['STEER', 'A D / ← →'], ['DRIFT', 'hold SPACE'], ['USE ITEM', 'E or F'], ['PAUSE·RESET·MUTE', 'P · R · M']];
-  for (let i = 0; i < 3; i += 1) {
-    const y = 320 + i * 42; T(c, rows[i][0], 248, y, 20, PALETTE.inkSoft); T(c, rows[i][1], 602, y, 20, INK, 'right');
-    T(c, rows[i + 3][0], 668, y, 20, PALETTE.inkSoft); T(c, rows[i + 3][1], 1034, y, 20, INK, 'right');
+  const rows = [['THROTTLE', 'W / ↑'], ['BRAKE · REVERSE', 'S / ↓'], ['STEER', 'A D / ← →'], ['DRIFT', 'hold SPACE'], ['USE ITEM', 'E or F'], ['CHASE CAM', 'C'], ['PAUSE·RESET·MUTE', 'P · R · M']];
+  for (let i = 0; i < 4; i += 1) {
+    const y = 314 + i * 33; T(c, rows[i][0], 248, y, 20, PALETTE.inkSoft); T(c, rows[i][1], 602, y, 20, INK, 'right');
   }
-  c.strokeStyle = 'rgba(184,137,62,0.45)'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(640, 312); c.lineTo(640, 438); c.moveTo(246, 468); c.lineTo(1034, 468); c.stroke();
-  T(c, 'ITEMS:  FIREFLY boost   ·   HORNET homing dart   ·   DEWDROP shield', 640, 498, 20, INK, 'center');
+  for (let i = 0; i < 3; i += 1) {
+    const y = 314 + i * 33; T(c, rows[i + 4][0], 668, y, 20, PALETTE.inkSoft); T(c, rows[i + 4][1], 1034, y, 20, INK, 'right');
+  }
+  c.strokeStyle = 'rgba(184,137,62,0.45)'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(640, 306); c.lineTo(640, 440); c.moveTo(246, 454); c.lineTo(1034, 454); c.stroke();
+  T(c, 'ITEMS:  FIREFLY boost   ·   HORNET homing dart   ·   DEWDROP shield', 640, 486, 20, INK, 'center');
   const prompt = game.touch ? 'TAP TO START' : 'PRESS ENTER TO RACE';
   c.save(); c.globalAlpha = 0.72 + 0.28 * Math.sin(game.time * 3.4); c.font = `bold 38px ${SERIF}`; const tw = c.measureText(prompt).width + 96;
   c.fillStyle = PALETTE.vermilion; roundRect(c, 640 - tw / 2, 604, tw, 64, 32); c.fill(); c.strokeStyle = '#ffe6b8'; c.lineWidth = 2.5; c.stroke();
@@ -171,12 +179,20 @@ function drawTitle(c, game) {
 }
 function drawPause(c, game) {
   c.fillStyle = 'rgba(4,10,18,0.62)'; c.fillRect(0, 0, 1280, 720);
-  const x = 330, y = 129, w = 620, h = 450; drawPaper(c, x, y, w, h, { radius: 16 });
-  drawEmblem(c, 640, y + 46, 40); T(c, 'PAUSED', 640, y + 74, 62, INK, 'center', SERIF);
-  const rows = [['Throttle / Brake', 'W / ↑   ·   S / ↓'], ['Steer', 'A D  or  ← →'], ['Drift', 'hold SPACE, release to boost'], ['Use item', 'E or F'], ['Reset kart to track', 'R'], ['Mute sound', game.muted ? 'M  (currently OFF)' : 'M  (currently ON)']];
-  for (let i = 0; i < rows.length; i += 1) { T(c, rows[i][0], x + 78, y + 188 + i * 34, 22, PALETTE.inkSoft); T(c, rows[i][1], x + w - 78, y + 188 + i * 34, 22, INK, 'right'); }
-  c.strokeStyle = 'rgba(184,137,62,0.6)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x + 60, y + h - 66); c.lineTo(x + w - 60, y + h - 66); c.stroke();
-  T(c, game.touch ? 'Tap II to resume' : 'P / ESC / ENTER — RESUME', 640, y + h - 48, 25, PALETTE.vermilionDeep, 'center', SERIF);
+  const x = 326, y = 110, w = 628, h = 500; drawPaper(c, x, y, w, h, { radius: 16 });
+  drawEmblem(c, 640, y + 42, 38); T(c, 'PAUSED', 640, y + 68, 58, INK, 'center', SERIF);
+  const rows = [['Throttle / Brake', 'W / ↑   ·   S / ↓'], ['Steer', 'A D  or  ← →'], ['Drift', 'hold SPACE, release to boost'], ['Use item', 'E or F'], ['Chase cam', 'C  (toggle full / chase)'], ['Reset kart to track', 'R'], ['Mute sound', game.muted ? 'M  (currently OFF)' : 'M  (currently ON)']];
+  for (let i = 0; i < rows.length; i += 1) { T(c, rows[i][0], x + 78, y + 164 + i * 32, 22, PALETTE.inkSoft); T(c, rows[i][1], x + w - 78, y + 164 + i * 32, 22, INK, 'right'); }
+  c.strokeStyle = 'rgba(184,137,62,0.6)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x + 60, y + h - 80); c.lineTo(x + w - 60, y + h - 80); c.stroke();
+  T(c, game.touch ? 'Tap II to resume' : 'P / ESC / ENTER — RESUME', 640, y + h - 58, 25, PALETTE.vermilionDeep, 'center', SERIF);
+}
+function drawChaseHint(c, game) {
+  if (!game.renderer || game.renderer.camera.mode !== 'chase') return;
+  const label = 'CHASE CAM · C';
+  c.save(); c.font = `bold 15px ${SANS}`; const tw = c.measureText(label).width + 30;
+  c.fillStyle = 'rgba(8,16,24,0.74)'; roundRect(c, 18, 678, tw, 28, 14); c.fill();
+  c.strokeStyle = 'rgba(230,194,124,0.55)'; c.lineWidth = 1.4; c.stroke();
+  TM(c, label, 18 + tw / 2, 692, 15, '#e9c27c'); c.restore();
 }
 function placeOrdinal(n) { return n === 1 ? '1ST' : n === 2 ? '2ND' : n === 3 ? '3RD' : `${n}TH`; }
 function drawFinishSplash(c, game) {
@@ -238,11 +254,12 @@ function drawResults(c, game) {
 }
 function drawHud(c, game) {
   const st = game.state;
-  if (st === 'title') { drawTitle(c, game); return; }
+  if (st === 'title') { drawTitle(c, game); drawChaseHint(c, game); return; }
   if (st === 'results') { drawResults(c, game); return; }
   drawTopBand(c); drawLapPosTicket(c, game.race); drawTimerBlock(c, game.race); drawItemSlot(c, game.race, game); drawStandings(c, game.race);
   if (st === 'countdown' || st === 'race') { drawCountdown(c, game.race); drawBanner(c, game.banner); drawBanner(c, game.toast); }
   if (st === 'race' && game.race.autoResetNotice > 0) TS(c, 'BACK ON TRACK', 640, 560, 26, '#fff2d4', 'center', 'rgba(6,14,22,0.9)', 6);
   if (st === 'paused') drawPause(c, game);
   if (st === 'finish') { drawFinishSplash(c, game); drawBanner(c, game.banner); drawBanner(c, game.toast); }
+  drawChaseHint(c, game);
 }

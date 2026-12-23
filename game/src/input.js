@@ -3,6 +3,7 @@ const ACTION_CONFIRM = 1;
 const ACTION_PAUSE = 2;
 const ACTION_RESET = 4;
 const ACTION_MUTE = 8;
+const ACTION_CAM = 16;
 const LEFT_KEYS = new Set(['ArrowLeft', 'KeyA']);
 const RIGHT_KEYS = new Set(['ArrowRight', 'KeyD']);
 const THROTTLE_KEYS = new Set(['ArrowUp', 'KeyW']);
@@ -13,6 +14,7 @@ const CONFIRM_KEYS = new Set(['Enter', 'NumpadEnter']);
 const PAUSE_KEYS = new Set(['KeyP', 'Escape']);
 const RESET_KEYS = new Set(['KeyR']);
 const MUTE_KEYS = new Set(['KeyM']);
+const CAM_KEYS = new Set(['KeyC']);
 function detectTouch() {
   try { return typeof window !== 'undefined' && ('ontouchstart' in window || (navigator.maxTouchPoints || 0) > 0); }
   catch { return false; }
@@ -34,6 +36,7 @@ function createInput(canvas, touchRoot) {
     else if (PAUSE_KEYS.has(code)) { if (!event.repeat) actions |= ACTION_PAUSE; }
     else if (RESET_KEYS.has(code)) { if (!event.repeat) actions |= ACTION_RESET; }
     else if (MUTE_KEYS.has(code)) { if (!event.repeat) actions |= ACTION_MUTE; }
+    else if (CAM_KEYS.has(code)) { if (!event.repeat) actions |= ACTION_CAM; }
     else return;
     event.preventDefault();
   }
@@ -44,7 +47,7 @@ function createInput(canvas, touchRoot) {
     else if (THROTTLE_KEYS.has(code)) held.throttle = false;
     else if (BRAKE_KEYS.has(code)) held.brake = false;
     else if (DRIFT_KEYS.has(code)) held.drift = false;
-    else if (!(ITEM_KEYS.has(code) || CONFIRM_KEYS.has(code) || PAUSE_KEYS.has(code) || RESET_KEYS.has(code) || MUTE_KEYS.has(code))) return;
+    else if (!(ITEM_KEYS.has(code) || CONFIRM_KEYS.has(code) || PAUSE_KEYS.has(code) || RESET_KEYS.has(code) || MUTE_KEYS.has(code) || CAM_KEYS.has(code))) return;
     event.preventDefault();
   }
   function clearAll() {
