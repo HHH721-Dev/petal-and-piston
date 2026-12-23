@@ -36,13 +36,17 @@ anti-stuck/wrong-way detector rescues karts automatically.
 - **Drift and mini-turbo:** three charge tiers (blue 0.62 s, amber 1.45 s, vermilion 2.35 s) give
   progressively stronger, longer boosts. Sliding shifts the travel direction behind the nose for
   a real drift line; gripping costs less speed but the 77 px top-left hairpin needs braking or a
-  drift. Drift charge meter floats above the kart; sparks and skid marks scale with tier.
+  drift. While drifting, a bottom-centre HUD pill reads `DRIFT CHARGE` with a three-segment bar
+  wired to the real charge/tier and switches to `MINI-TURBO READY` from tier 1; the in-world
+  under-kart gauge is a high-contrast 68×18 three-tier bar. Sparks and skid marks scale with tier.
 - **Surfaces:** cream track = 1.0× top speed; grass/curb = 0.5× with heavy bleed-off; hedge walls
   contain karts at ±48 px lateral; kart-to-kart collisions separate, scrub speed and nudge noses.
 - **Soil-bed shortcut:** a tilled soil bed cuts diagonally across the infield from the right side
   to the bottom straight. Only the narrow central raked furrow (1.06×) is fast; loose clods on the
   shoulders drop to 0.55×, far slower per distance than the track, so clipping it badly loses
   time. Clean furrow runs beat the normal corner arc; the AI (especially Bramble) gambles on it.
+  The infield sign reads just `SOIL BED` (no red `SHORTCUT` label), and while the player is on the
+  bed a persistent `SOIL CUT` HUD pill appears while the kart kicks up pale soil clods and dust.
 - **AI rivals:** Marigold (#3 amber, aggressive overtaker), Foxglove (#11 rose, sweep specialist),
   Thistle (#5 lilac, drift technician), Cinder (#18 slate/brass, late-braking item hunter) and
   Bramble (#24 green, shortcut gambler). All follow the spline with inside-biased racing lines,
@@ -57,7 +61,8 @@ back-markers, then grant one of:
 
 - **Firefly** — instant 1.8 s boost (1.42×) with flames, streaks and a whoosh.
 - **Hornet** — homing dart that targets the kart ahead (leader targets second), spinning it out
-  once (1.15 s spin, speed drop) with post-hit grace. A Dewdrop shield blocks it completely.
+  once (1.15 s spin, speed drop) with post-hit grace; the spun kart flashes an amber/orange shock
+  ring, orbiting stars and spin smoke. A Dewdrop shield blocks it completely.
 - **Dewdrop** — 6 s orbiting shield with a timer arc; absorbs a Hornet and pops with a chime.
 
 AI karts pick up pods, roulette and use all three items with timing by personality.
@@ -91,7 +96,7 @@ environments.
 | `input.js` | Keyboard + touch input, latched one-shot actions (including `C` camera toggle) |
 | `scenery.js` | Static diorama painter (lawn, track, curbs, checker, grid, hedges, glasshouse, pond, soil bed, flowers, lanterns) |
 | `render.js` | Dynamic layer: camera transform (full/chase), scenery blit, koi, pods, trails, hornets, kart sprites, flames, shields, drift meters, particles/fireflies, vignette |
-| `hud.js` | HUD tickets/standings/item slot, event subline, banners, countdown fact strip, emblem/icons, title, pause, FINISH, results |
+| `hud.js` | HUD tickets/standings/item slot, event subline, banners, countdown mechanics strapline, drift/shortcut mechanic pills, emblem/icons, title, pause, FINISH, results |
 | `race.js` | Race rules + fixed-step simulation, countdown/rocket start, laps, standings, fast-forward to results |
 | `shots.js` | Deterministic screenshot staging (`?shot=`, camera chosen by `&cam=chase`) and autopilot helpers |
 | `main.js` | Boot, state machine, fixed-step loop, screenshot/test query flags, `window.__petal` debug API |
@@ -100,17 +105,19 @@ environments.
 
 - `grid` — cover: countdown on the start grid with all six karts, checker line, pods, full HUD,
   LAP 1/3, POS 6/6, standings, ITEM slot, the "MIDNIGHT GARDEN GRAND PRIX" event subline, the
-  "3 LAPS · 6 KARTS · 3 ITEMS · 1 SOIL SHORTCUT" strip, the two-line SOIL BED/SHORTCUT sign, and a
-  big "3" over the right garden.
-- `race` — mid-race lap 2/3 in chase view: the player is drifting with tier-1 sparks, smoke, skid
-  marks and the charge meter while a Hornet fired by the player spins a rival out beside the kart
-  (orbiting spin stars), "HORNET AWAY!" shown clear of both karts and the active Dewdrop shield in
-  the HUD slot.
-- `item` — Firefly boost burning on the track in chase view: larger kart, flames, streaks, embers,
-  "FIREFLY BOOST!" toast clear of the player, and the HUD slot showing "FIREFLY — boost active!".
+  mechanics strip "DRIFT TURBO · HOMING HORNET · DEWDROP SHIELD · SOIL CUT", the neutral
+  `SOIL BED` sign, and a big "3" over the right garden.
+- `race` — mid-pack lap 2/3 (POS 6/6) in chase view: the player is drifting with tier-1 sparks,
+  smoke, skid marks, the enlarged charge gauge and the "MINI-TURBO READY" HUD pill while a Hornet
+  fired by the player spins a rival out beside the kart with an amber/orange shock ring and
+  orbiting stars, "HORNET AWAY!" shown clear of both karts.
+- `item` — Firefly boost burning on the soil-bed shortcut furrow in chase view: larger kart,
+  flames, streaks, embers, pale soil clod/dust spray, "FIREFLY BOOST!" toast clear of the player,
+  the persistent "SOIL CUT" pill at bottom-centre, and the HUD slot showing "FIREFLY — boost
+  active!" beside the neutral `SOIL BED` sign.
 - `win` — real results screen from a full simulated race the autopilot player wins: huge "1ST",
-  winner/ticket, total time, best lap, full 6-kart standings with fastest-lap highlight and
-  warm garden scene behind.
+  winner/ticket, total time, best lap, full 6-kart standings with the player row reading "You"
+  (no duplicated "(you)"), fastest-lap highlight and warm garden scene behind.
 
 `shots.json` lists these four queries (`screenshots/1-grid.jpg` … `4-finish.jpg`); add `&cam=chase`
 to a shot query to stage the same state with the chase camera snapped to the player (`cam=full` or

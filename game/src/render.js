@@ -203,7 +203,32 @@ function drawKart(c, k, time) {
     c.strokeStyle = `rgba(246,236,214,${0.16 + pu * 0.18})`; c.lineWidth = 1.5; c.beginPath(); c.arc(k.x, k.y, 23 + pu * 2, 0, 6.2832); c.stroke();
   }
   if (k.spin > 0) {
-    for (let i = 0; i < 5; i += 1) { const a = time * 9 + (i / 5) * 6.283; circ(c, k.x + Math.cos(a) * 25, k.y + Math.sin(a) * 11 - 15, 2.4, i % 2 ? '#ffe27a' : '#ffb347'); }
+    const pu = 0.5 + 0.5 * Math.sin(time * 18);
+    c.save();
+    // amber/orange shock ring + rotating dashes so a spin-out reads beside the cyan shield.
+    const rg = c.createRadialGradient(k.x, k.y, 16, k.x, k.y, 52);
+    rg.addColorStop(0, 'rgba(255,170,70,0)'); rg.addColorStop(0.7, 'rgba(255,150,60,0.32)'); rg.addColorStop(1, 'rgba(255,120,40,0)');
+    c.fillStyle = rg; c.beginPath(); c.arc(k.x, k.y, 52, 0, 6.2832); c.fill();
+    c.strokeStyle = `rgba(255,176,74,${0.72 + 0.26 * pu})`; c.lineWidth = 5; c.setLineDash([12, 8]); c.lineDashOffset = -time * 46;
+    c.beginPath(); c.arc(k.x, k.y, 36 + pu * 2.5, 0, 6.2832); c.stroke(); c.setLineDash([]);
+    c.lineCap = 'round';
+    for (let i = 0; i < 8; i += 1) {
+      const a = -time * 6 + (i / 8) * 6.283, r0 = 42 + (i % 2) * 4, r1 = r0 + 10;
+      c.strokeStyle = i % 2 ? '#ffd77a' : '#ff8a45'; c.lineWidth = 3.6;
+      c.beginPath(); c.moveTo(k.x + Math.cos(a) * r0, k.y + Math.sin(a) * r0); c.lineTo(k.x + Math.cos(a) * r1, k.y + Math.sin(a) * r1); c.stroke();
+    }
+    for (let i = 0; i < 6; i += 1) {
+      const a = time * 9 + (i / 6) * 6.283, sx = k.x + Math.cos(a) * 30, sy = k.y + Math.sin(a) * 16 - 16;
+      c.save(); c.translate(sx, sy); c.rotate(a * 1.4); c.fillStyle = i % 2 ? '#ffe27a' : '#ffb347'; c.strokeStyle = 'rgba(40,22,10,0.8)'; c.lineWidth = 1.2;
+      c.beginPath();
+      for (let s = 0; s < 8; s += 1) { const ang = (s / 8) * 6.283, rr = s % 2 ? 2.2 : 5.2, px = Math.cos(ang) * rr, py = Math.sin(ang) * rr; if (s) c.lineTo(px, py); else c.moveTo(px, py); }
+      c.closePath(); c.fill(); c.stroke(); c.restore();
+    }
+    for (let i = 0; i < 3; i += 1) {
+      const a = -time * 5 + i * 2.1, rr = 21 + i * 5;
+      c.fillStyle = `rgba(232,222,204,${0.16 + pu * 0.12})`; c.beginPath(); c.arc(k.x + Math.cos(a) * rr, k.y + Math.sin(a) * rr * 0.6 - 4, 6 + i * 2, 0, 6.2832); c.fill();
+    }
+    c.restore();
   }
 }
 function drawBoostFlames(c, k, time) {
@@ -251,13 +276,17 @@ function drawPlayerMarker(c, k, time) {
   c.restore();
 }
 function drawDriftMeter(c, k) {
-  const w = 48, x = k.x - 24, y = k.y - 37, tiers = [0.62, 1.45, 2.35], cols = ['#6fd7ff', '#ffb347', '#ff6a4d'];
-  c.save(); c.fillStyle = 'rgba(10,18,26,0.82)'; roundRect(c, x - 4, y - 6, w + 8, 13, 5); c.fill();
-  c.strokeStyle = 'rgba(243,231,205,0.7)'; c.lineWidth = 1.2; c.stroke();
+  const w = 68, h = 18, x = k.x - w / 2, y = k.y - 66, tiers = DRIFT.tiers, cols = DRIFT.tierColors;
+  c.save(); c.fillStyle = 'rgba(6,12,18,0.92)'; roundRect(c, x - 6, y - 6, w + 12, h + 12, 7); c.fill();
+  c.strokeStyle = k.driftTier > 0 ? '#ffe9b8' : 'rgba(243,231,205,0.88)'; c.lineWidth = 2; c.stroke();
+  const gap = 3, sw = (w - gap * 2) / 3;
   for (let i = 0; i < 3; i += 1) {
-    const sx = x + i * (w / 3) + 1.6, sw = w / 3 - 3.2, lo = i ? tiers[i - 1] : 0, fill = clamp((k.driftCharge - lo) / (tiers[i] - lo), 0, 1);
-    c.fillStyle = 'rgba(243,231,205,0.18)'; roundRect(c, sx, y - 3.5, sw, 7, 3); c.fill();
-    if (fill > 0) { c.fillStyle = cols[i]; roundRect(c, sx, y - 3.5, sw * fill, 7, 3); c.fill(); }
+    const sx = x + i * (sw + gap), lo = i ? tiers[i - 1] : 0, fill = clamp((k.driftCharge - lo) / (tiers[i] - lo), 0, 1);
+    c.fillStyle = 'rgba(243,231,205,0.22)'; roundRect(c, sx, y, sw, h, 4); c.fill();
+    if (fill > 0) {
+      c.fillStyle = cols[i]; roundRect(c, sx, y, Math.max(5, sw * fill), h, 4); c.fill();
+      c.fillStyle = 'rgba(255,255,255,0.34)'; roundRect(c, sx + 1.5, y + 1.5, Math.max(2, sw * fill - 3), 4, 2); c.fill();
+    }
   }
   c.restore();
 }

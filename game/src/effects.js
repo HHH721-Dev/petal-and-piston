@@ -31,7 +31,7 @@ function emitEvent(e) {
       this.burstSparks(e.kart.x, e.kart.y, 22, ['#ffd67a', '#ff8a5c', '#fff1cf'], 190, 0.55); this.ring(e.kart.x, e.kart.y, '#ffb35a', 0.45, 18, 46); break;
     case 'hornet-hit':
       if (me(e.kart)) this.addShake(7);
-      this.burstSparks(e.x, e.y, 18, ['#ffbe55', '#ff7a4d', '#fff0c8'], 180, 0.5); this.ring(e.x, e.y, '#ffcf7a', 0.4, 12, 40); break;
+      this.burstSparks(e.x, e.y, 24, ['#ffbe55', '#ff7a4d', '#fff0c8'], 190, 0.55); this.ring(e.x, e.y, '#ffcf7a', 0.5, 14, 46); break;
     case 'shield-block':
       this.addShake(me(e.kart) ? 6 : 3); this.ring(e.x, e.y, '#8ff0ea', 0.55, 10, 58); this.ring(e.x, e.y, '#d8fffb', 0.4, 6, 34);
       this.burstSparks(e.x, e.y, 18, ['#b8faf5', '#7fe3e0', '#ffffff'], 170, 0.5); break;
@@ -46,6 +46,7 @@ function emitEvent(e) {
       this.burstSparks(e.kart.x, e.kart.y, 24, ['#ffe27a', '#ffb45a', '#fff6d6'], 180, 0.55); this.ring(e.kart.x, e.kart.y, '#ffd67a', 0.36, 14, 38); break;
     case 'pickup': this.burstSparks(e.kart.x, e.kart.y, 10, ['#ffe9a8', '#b9f6c8', '#fff6df'], 95, 0.45); break;
     case 'hornet-launch': this.burstSparks(e.kart.x, e.kart.y, 6, ['#ffbe55', '#fff0c8'], 110, 0.3); break;
+    case 'shortcut-enter': if (me(e.kart)) this.ring(e.kart.x, e.kart.y, '#d9b87e', 0.35, 10, 34); break;
     case 'reset-to-track': this.ring(e.kart.x, e.kart.y, '#f3e7cd', 0.5, 8, 40); break;
     default: break;
   }
@@ -98,11 +99,14 @@ function emitLive(dt, race) {
     if (k.offTrack && v > 35) {
       t.dust += dt;
       const sandy = k.surface === 'soil' || k.surface === 'soilEdge' || k.surface === 'furrow';
-      while (t.dust > (sandy ? 0.06 : 0.075)) {
-        t.dust -= sandy ? 0.06 : 0.075;
-        const wx = bx + (Math.random() - 0.5) * 18, wy = by + (Math.random() - 0.5) * 18;
-        if (sandy) this.spawnParticle({ kind: 'clod', x: wx, y: wy, vx: -fx * 25 + (Math.random() - 0.5) * 45, vy: -fy * 25 + (Math.random() - 0.5) * 45, life: 0.4 + Math.random() * 0.3, maxLife: 0.7, size: 2.2 + Math.random() * 2.6, color: Math.random() < 0.5 ? '#6d4e39' : '#4a3527', rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 8, drag: 2.2 });
-        else this.spawnParticle({ kind: 'dust', x: wx, y: wy, vx: -fx * 20 + (Math.random() - 0.5) * 35, vy: -fy * 20 + (Math.random() - 0.5) * 35, life: 0.45 + Math.random() * 0.3, maxLife: 0.75, size: 4 + Math.random() * 4, color: Math.random() < 0.32 ? '#6f9a55' : '#b7c4a4', drag: 2, grow: 14 });
+      const cut = k.onShortcut && sandy, interval = cut ? 0.042 : sandy ? 0.06 : 0.075;
+      while (t.dust > interval) {
+        t.dust -= interval;
+        const wx = bx + (Math.random() - 0.5) * (cut ? 22 : 18), wy = by + (Math.random() - 0.5) * (cut ? 22 : 18);
+        if (sandy) {
+          this.spawnParticle({ kind: 'clod', x: wx, y: wy, vx: -fx * (cut ? 34 : 25) + (Math.random() - 0.5) * (cut ? 55 : 45), vy: -fy * (cut ? 34 : 25) + (Math.random() - 0.5) * (cut ? 55 : 45), life: 0.4 + Math.random() * 0.3, maxLife: 0.7, size: (cut ? 3.2 : 2.2) + Math.random() * (cut ? 3.4 : 2.6), color: cut ? (Math.random() < 0.5 ? '#b08a62' : '#c9a27a') : (Math.random() < 0.5 ? '#6d4e39' : '#4a3527'), rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 8, drag: 2.2 });
+          if (cut && Math.random() < 0.6) this.spawnParticle({ kind: 'dust', x: wx, y: wy, vx: -fx * 26 + (Math.random() - 0.5) * 42, vy: -fy * 26 + (Math.random() - 0.5) * 42, life: 0.42 + Math.random() * 0.28, maxLife: 0.7, size: 5 + Math.random() * 4.5, color: Math.random() < 0.5 ? '#b08a62' : '#8a6848', drag: 2, grow: 17 });
+        } else this.spawnParticle({ kind: 'dust', x: wx, y: wy, vx: -fx * 20 + (Math.random() - 0.5) * 35, vy: -fy * 20 + (Math.random() - 0.5) * 35, life: 0.45 + Math.random() * 0.3, maxLife: 0.75, size: 4 + Math.random() * 4, color: Math.random() < 0.32 ? '#6f9a55' : '#b7c4a4', drag: 2, grow: 14 });
       }
     } else t.dust = 0;
   }

@@ -219,14 +219,15 @@ function paintSoilBed(c, tr, rng) {
     const a = W(-4, side * H), b = W(len + 6, side * H); c.strokeStyle = 'rgba(22,14,9,0.8)'; c.lineWidth = 4; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke();
     c.strokeStyle = 'rgba(120,88,60,0.5)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(a[0] - sc.nx * side * 3, a[1] - sc.ny * side * 3); c.lineTo(b[0] - sc.nx * side * 3, b[1] - sc.ny * side * 3); c.stroke();
   }
-  const [sx, sy] = W(18, -(H + 16)); c.save(); c.translate(sx, sy); c.rotate(0.12);
-  c.fillStyle = 'rgba(0,0,0,0.42)'; c.fillRect(-41, -26, 90, 44); c.fillStyle = '#6b4a2c'; c.fillRect(-2, 8, 5, 28);
-  c.fillStyle = '#d9b87e'; rrPath(c, -45, -32, 90, 42, 5); c.fill(); c.strokeStyle = '#4d341c'; c.lineWidth = 2; c.stroke();
-  c.strokeStyle = 'rgba(77,52,28,0.5)'; c.lineWidth = 1; rrPath(c, -41, -28, 82, 34, 3); c.stroke();
-  c.fillStyle = '#c8432c'; rrPath(c, -41, -11, 82, 18, 3); c.fill();
-  c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.fillStyle = '#3a2614'; c.font = 'bold 13px "Trebuchet MS", "DejaVu Sans", sans-serif'; c.fillText('SOIL BED', 0, -19);
-  c.fillStyle = '#fff1d6'; c.font = 'bold 12px "Trebuchet MS", "DejaVu Sans", sans-serif'; c.fillText('SHORTCUT', 0, -2); c.restore();
+  const [sx, sy] = W(18, -(H + 16)); c.save(); c.translate(sx, sy); c.rotate(0.1);
+  c.fillStyle = 'rgba(0,0,0,0.42)'; c.fillRect(-46, -21, 100, 36); c.fillStyle = '#6b4a2c'; c.fillRect(-2, 5, 5, 27);
+  c.fillStyle = '#d9b87e'; rrPath(c, -50, -25, 100, 30, 5); c.fill(); c.strokeStyle = '#4d341c'; c.lineWidth = 2; c.stroke();
+  c.strokeStyle = 'rgba(77,52,28,0.45)'; c.lineWidth = 1; rrPath(c, -46, -21, 92, 22, 3); c.stroke();
+  c.fillStyle = '#7a5a3f'; rrPath(c, -42, -17, 12, 14, 3); c.fill();
+  c.strokeStyle = '#3c2818'; c.lineWidth = 1.4;
+  for (let i = -1; i <= 1; i += 1) { c.beginPath(); c.moveTo(-39, -10 + i * 3); c.lineTo(-33, -10 + i * 3); c.stroke(); }
+  c.textAlign = 'left'; c.textBaseline = 'middle';
+  c.fillStyle = '#3a2614'; c.font = 'bold 13px "Trebuchet MS", "DejaVu Sans", sans-serif'; c.fillText('SOIL BED', -25, -10.5); c.restore();
 }
 function paintLantern(c, x, y, sc = 1) {
   const gl = c.createRadialGradient(x, y, 2, x, y, 58 * sc); gl.addColorStop(0, 'rgba(255,190,104,0.5)'); gl.addColorStop(0.4, 'rgba(255,172,88,0.22)'); gl.addColorStop(1, 'rgba(255,160,80,0)');

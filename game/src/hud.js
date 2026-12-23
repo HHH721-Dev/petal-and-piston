@@ -139,7 +139,7 @@ function drawCountdown(c, race) {
     c.save(); c.globalAlpha = 0.92; c.font = `bold 22px ${SANS}`; const tw = c.measureText(hint).width + 48;
     c.fillStyle = 'rgba(8,16,24,0.78)'; roundRect(c, 640 - tw / 2, 528, tw, 44, 22); c.fill(); c.strokeStyle = 'rgba(230,194,124,0.65)'; c.lineWidth = 1.6; c.stroke();
     TM(c, hint, 640, 550, 22, '#ffe6b0'); c.restore();
-    const spec = '3 LAPS · 6 KARTS · 3 ITEMS · 1 SOIL SHORTCUT';
+    const spec = 'DRIFT TURBO · HOMING HORNET · DEWDROP SHIELD · SOIL CUT';
     c.save(); c.font = `bold 21px ${SANS}`; const sw = c.measureText(spec).width + 64;
     c.fillStyle = 'rgba(8,16,24,0.84)'; roundRect(c, 640 - sw / 2, 660, sw, 40, 20); c.fill();
     c.strokeStyle = 'rgba(230,194,124,0.65)'; c.lineWidth = 1.6; c.stroke();
@@ -194,6 +194,52 @@ function drawChaseHint(c, game) {
   c.strokeStyle = 'rgba(230,194,124,0.55)'; c.lineWidth = 1.4; c.stroke();
   TM(c, label, 18 + tw / 2, 692, 15, '#e9c27c'); c.restore();
 }
+function drawDriftPill(c, p, top = 640) {
+  const ready = p.driftTier >= 1, label = ready ? 'MINI-TURBO READY' : 'DRIFT CHARGE';
+  const segW = 48, segH = 18, segGap = 5, barW = segW * 3 + segGap * 2;
+  c.save(); c.font = `bold 26px ${SANS}`;
+  const lw = c.measureText(label).width, padX = 22, gap = 16;
+  const pillW = Math.ceil(padX * 2 + lw + gap + barW), pillH = 58;
+  const x = Math.round(640 - pillW / 2);
+  c.shadowColor = 'rgba(0,0,0,0.5)'; c.shadowBlur = 10; c.shadowOffsetY = 4;
+  c.fillStyle = 'rgba(7,14,22,0.88)'; roundRect(c, x, top, pillW, pillH, pillH / 2); c.fill();
+  c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetY = 0;
+  c.strokeStyle = ready ? '#ffd77a' : 'rgba(230,194,124,0.65)'; c.lineWidth = ready ? 3 : 1.8;
+  roundRect(c, x + 1, top + 1, pillW - 2, pillH - 2, pillH / 2 - 1); c.stroke();
+  TM(c, label, x + padX, top + pillH / 2 + 1, 26, ready ? '#ffe6b0' : '#f3e7cd', 'left', SANS);
+  const bx = x + padX + lw + gap, by = top + (pillH - segH) / 2, tiers = DRIFT.tiers, cols = DRIFT.tierColors;
+  for (let i = 0; i < 3; i += 1) {
+    const sx = bx + i * (segW + segGap), lo = i ? tiers[i - 1] : 0, fill = clamp((p.driftCharge - lo) / (tiers[i] - lo), 0, 1);
+    c.fillStyle = 'rgba(243,231,205,0.18)'; roundRect(c, sx, by, segW, segH, 6); c.fill();
+    c.strokeStyle = 'rgba(243,231,205,0.34)'; c.lineWidth = 1; roundRect(c, sx, by, segW, segH, 5); c.stroke();
+    if (fill > 0) {
+      c.fillStyle = cols[i]; roundRect(c, sx, by, Math.max(5, segW * fill), segH, 6); c.fill();
+      c.fillStyle = 'rgba(255,255,255,0.34)'; roundRect(c, sx + 2, by + 2, Math.max(2, segW * fill - 4), 5, 2); c.fill();
+    }
+  }
+  c.restore();
+}
+function drawShortcutPill(c, p, top = 640) {
+  const label = 'SOIL CUT';
+  c.save(); c.font = `bold 28px ${SANS}`;
+  const lw = c.measureText(label).width, iconW = 30, padX = 24, gap = 14;
+  const pillW = Math.ceil(padX * 2 + iconW + gap + lw), pillH = 58;
+  const x = Math.round(640 - pillW / 2), iy = top + pillH / 2, ix = x + padX;
+  c.shadowColor = 'rgba(0,0,0,0.5)'; c.shadowBlur = 10; c.shadowOffsetY = 4;
+  c.fillStyle = 'rgba(24,15,10,0.9)'; roundRect(c, x, top, pillW, pillH, pillH / 2); c.fill();
+  c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetY = 0;
+  c.strokeStyle = '#ffb45a'; c.lineWidth = 2.8; roundRect(c, x + 1, top + 1, pillW - 2, pillH - 2, pillH / 2 - 1); c.stroke();
+  c.fillStyle = '#7a5a3f'; roundRect(c, ix, iy - 14, iconW, 28, 8); c.fill();
+  c.strokeStyle = '#3c2818'; c.lineWidth = 2; c.lineCap = 'round';
+  for (let i = -1; i <= 1; i += 1) { c.beginPath(); c.moveTo(ix + 7, iy + i * 6.5 - 2); c.lineTo(ix + iconW - 7, iy + i * 6.5 + 2); c.stroke(); }
+  TM(c, label, ix + iconW + gap, iy + 1, 28, '#ffe6b0', 'left', SANS);
+  c.restore();
+}
+function drawMechanicPills(c, race) {
+  const p = race.player; if (!p) return;
+  if (p.onShortcut) drawShortcutPill(c, p, 640);
+  if (p.drifting) drawDriftPill(c, p, p.onShortcut ? 574 : 640);
+}
 function placeOrdinal(n) { return n === 1 ? '1ST' : n === 2 ? '2ND' : n === 3 ? '3RD' : `${n}TH`; }
 function drawFinishSplash(c, game) {
   const k = Math.min(1, (game.finishTime ?? 0) / 0.2);
@@ -242,7 +288,7 @@ function drawResults(c, game) {
     T(c, String(row.place), cP, ry + 14, 38, i === 0 ? '#b07a1f' : i === 1 ? '#6d7785' : i === 2 ? '#a05a2c' : INK, 'center', SERIF);
     circ(c, cN + 16, ry + 30, 15, k.driver.ui); c.strokeStyle = 'rgba(42,32,24,0.85)'; c.lineWidth = 2; c.beginPath(); c.arc(cN + 16, ry + 30, 15, 0, TAU); c.stroke();
     TM(c, String(k.number), cN + 16, ry + 30, 17, '#231b15');
-    T(c, row.isPlayer ? `${row.name} (you)` : row.name, cN + 44, ry + 16, 28, INK, 'left', SERIF);
+    T(c, row.isPlayer ? 'You' : row.name, cN + 44, ry + 16, 28, INK, 'left', SERIF);
     T(c, formatTime(row.totalTime), cT, ry + 6, 28, INK, 'right', SERIF);
     T(c, i === 0 ? 'WINNER' : `+${row.gap.toFixed(2)}s`, cT, ry + 38, 20, i === 0 ? PALETTE.vermilionDeep : PALETTE.inkSoft, 'right');
     const fastest = res.fastestLap.kart === k && Number.isFinite(res.fastestLap.time);
@@ -257,7 +303,7 @@ function drawHud(c, game) {
   if (st === 'title') { drawTitle(c, game); drawChaseHint(c, game); return; }
   if (st === 'results') { drawResults(c, game); return; }
   drawTopBand(c); drawLapPosTicket(c, game.race); drawTimerBlock(c, game.race); drawItemSlot(c, game.race, game); drawStandings(c, game.race);
-  if (st === 'countdown' || st === 'race') { drawCountdown(c, game.race); drawBanner(c, game.banner); drawBanner(c, game.toast); }
+  if (st === 'countdown' || st === 'race') { drawCountdown(c, game.race); drawBanner(c, game.banner); drawBanner(c, game.toast); drawMechanicPills(c, game.race); }
   if (st === 'race' && game.race.autoResetNotice > 0) TS(c, 'BACK ON TRACK', 640, 560, 26, '#fff2d4', 'center', 'rgba(6,14,22,0.9)', 6);
   if (st === 'paused') drawPause(c, game);
   if (st === 'finish') { drawFinishSplash(c, game); drawBanner(c, game.banner); drawBanner(c, game.toast); }
