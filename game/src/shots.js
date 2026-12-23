@@ -54,17 +54,54 @@ function stageShot(name, game) {
     return out;
   }
   if (key === 'race') {
+    const toastBox = { x0: 495, x1: 785, y0: 252, y1: 320 };
+    const frameClear = (p, victim) => {
+      const z = 1.6, dx = Math.cos(p.heading || 0), dy = Math.sin(p.heading || 0);
+      const hw = FIELD.width / (2 * z), hh = FIELD.height / (2 * z);
+      const cx = clamp(p.x + dx * 28, hw, FIELD.width - hw);
+      const cy = clamp(p.y + dy * 28 + (360 - 420) / z, hh, FIELD.height - hh);
+      const sx = (x) => (x - cx) * z + 640, sy = (y) => (y - cy) * z + 360;
+      const pBox = { x0: sx(p.x) - 48, x1: sx(p.x) + 48, y0: sy(p.y) - 68, y1: sy(p.y) + 38 };
+      const vBox = { x0: sx(victim.x) - 62, x1: sx(victim.x) + 62, y0: sy(victim.y) - 68, y1: sy(victim.y) + 42 };
+      const inside = (b) => b.x0 >= 50 && b.x1 <= 1230 && b.y0 >= 70 && b.y1 <= 660;
+      const overlaps = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+      return inside(pBox) && inside(vBox) && !overlaps(pBox, toastBox) && !overlaps(vBox, toastBox) && !overlaps(pBox, vBox);
+    };
     for (let seed = 1; seed <= 40; seed += 1) {
       prepareRun(game, seed, 14 + (seed % 3) * 2);
-      for (let i = 0; i < Math.floor(42 / STEP) && race.phase === 'racing'; i += 1) {
-        const ev = race.step(STEP, computeAIControls(race.player, race, STEP));
-        for (const e of ev) if (fx) fx.emitEvent(e, race);
+      let launchTime = -1, launchHornet = null, hitKart = null, hitTime = -1;
+      for (let i = 0; i < Math.floor(55 / STEP) && race.phase === 'racing'; i += 1) {
+        const p = race.player, ctl = computeAIControls(p, race, STEP);
+        // Player presses E only at a favorable drifting moment while holding a Hornet.
+        if (p.item.held === 'hornet' && !p.finished) {
+          ctl.useItem = false;
+          if (!hitKart && p.drifting && p.driftCharge >= 0.18 && !p.onShortcut && p.surface === 'track') {
+            const pos = Math.max(0, race.order.indexOf(p));
+            let target = race.order[(pos - 1 + race.order.length) % race.order.length];
+            if (!target || target === p) target = race.order.find((k) => k !== p) || null;
+            if (target && !target.finished && target.shield <= 0 && target.spin <= 0 && target.invuln <= 0) {
+              const d = Math.hypot(target.x - p.x, target.y - p.y);
+              if (d > 25 && d < 520) ctl.useItem = true;
+            }
+          }
+        }
+        const ev = race.step(STEP, ctl);
+        for (const e of ev) {
+          if (fx) fx.emitEvent(e, race);
+          if (e.type === 'item-use' && e.kart === p && e.item === 'hornet') { launchTime = race.raceTime; launchHornet = null; }
+          else if (e.type === 'hornet-launch' && e.kart === p) launchHornet = e.hornet;
+          else if (e.type === 'hornet-hit' && e.owner === p && launchTime >= 0) { hitKart = e.kart; hitTime = race.raceTime; }
+        }
         if (fx) fx.update(STEP, race);
         if (race.phase !== 'racing') break;
-        const p = race.player, held = p.item.held;
-        const hasItem = held === 'firefly' || held === 'hornet' || held === 'dewdrop';
-        if (p.lap === 1 && hasItem && p.drifting && p.driftTier >= 1 && p.driftCharge >= 0.66 && rivalsNear(race, 195) >= 2 && !p.onShortcut && p.surface === 'track' && nearestRival(race) > 28) {
+        if (launchTime < 0) continue;
+        if (!hitKart && launchHornet && !race.hornets.includes(launchHornet)) { launchTime = -1; launchHornet = null; continue; }
+        if (!hitKart) continue;
+        const elapsed = race.raceTime - launchTime;
+        if (hitKart.finished || hitKart.spin <= 0.4 || elapsed > 1.3 || race.raceTime - hitTime > 1.1) { launchTime = -1; launchHornet = null; hitKart = null; continue; }
+        if (p.lap === 1 && p.drifting && p.driftTier >= 1 && p.driftCharge >= 0.70 && elapsed >= 0.3 && !p.onShortcut && p.surface === 'track' && frameClear(p, hitKart)) {
           out.state = 'race';
+          out.toast = { kind: 'toast', title: 'HORNET AWAY!', t: elapsed, max: 1.5, accent: '#ffd77a' };
           out.worldOpts = { warmOverlay: 0.15 };
           return out;
         }

@@ -102,8 +102,10 @@ environments.
   LAP 1/3, POS 6/6, standings, ITEM slot, the "MIDNIGHT GARDEN GRAND PRIX" event subline, the
   "3 LAPS · 6 KARTS · 3 ITEMS · 1 SOIL SHORTCUT" strip, the two-line SOIL BED/SHORTCUT sign, and a
   big "3" over the right garden.
-- `race` — mid-race lap 2/3 in chase view: larger player and tight pack, drifting with tier sparks
-  and charge meter, held Firefly/Hornet/Dewdrop in the HUD slot, skid marks and positions changing.
+- `race` — mid-race lap 2/3 in chase view: the player is drifting with tier-1 sparks, smoke, skid
+  marks and the charge meter while a Hornet fired by the player spins a rival out beside the kart
+  (orbiting spin stars), "HORNET AWAY!" shown clear of both karts and the active Dewdrop shield in
+  the HUD slot.
 - `item` — Firefly boost burning on the track in chase view: larger kart, flames, streaks, embers,
   "FIREFLY BOOST!" toast clear of the player, and the HUD slot showing "FIREFLY — boost active!".
 - `win` — real results screen from a full simulated race the autopilot player wins: huge "1ST",
