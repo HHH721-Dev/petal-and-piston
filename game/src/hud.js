@@ -139,7 +139,7 @@ function drawCountdown(c, race) {
     c.save(); c.globalAlpha = 0.92; c.font = `bold 22px ${SANS}`; const tw = c.measureText(hint).width + 48;
     c.fillStyle = 'rgba(8,16,24,0.78)'; roundRect(c, 640 - tw / 2, 528, tw, 44, 22); c.fill(); c.strokeStyle = 'rgba(230,194,124,0.65)'; c.lineWidth = 1.6; c.stroke();
     TM(c, hint, 640, 550, 22, '#ffe6b0'); c.restore();
-    const spec = '3 LAPS · 6 KARTS · 4 ITEMS · 1 SOIL SHORTCUT';
+    const spec = '3 LAPS · 6 KARTS · 3 ITEMS · 1 SOIL SHORTCUT';
     c.save(); c.font = `bold 21px ${SANS}`; const sw = c.measureText(spec).width + 64;
     c.fillStyle = 'rgba(8,16,24,0.84)'; roundRect(c, 640 - sw / 2, 660, sw, 40, 20); c.fill();
     c.strokeStyle = 'rgba(230,194,124,0.65)'; c.lineWidth = 1.6; c.stroke();

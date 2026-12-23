@@ -100,7 +100,7 @@ environments.
 
 - `grid` — cover: countdown on the start grid with all six karts, checker line, pods, full HUD,
   LAP 1/3, POS 6/6, standings, ITEM slot, the "MIDNIGHT GARDEN GRAND PRIX" event subline, the
-  "3 LAPS · 6 KARTS · 4 ITEMS · 1 SOIL SHORTCUT" strip, the two-line SOIL BED/SHORTCUT sign, and a
+  "3 LAPS · 6 KARTS · 3 ITEMS · 1 SOIL SHORTCUT" strip, the two-line SOIL BED/SHORTCUT sign, and a
   big "3" over the right garden.
 - `race` — mid-race lap 2/3 in chase view: larger player and tight pack, drifting with tier sparks
   and charge meter, held Firefly/Hornet/Dewdrop in the HUD slot, skid marks and positions changing.
