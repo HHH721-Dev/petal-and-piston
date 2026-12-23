@@ -108,6 +108,16 @@ function render(dt = 0) {
 let shotFrames = 0;
 function runShotMode() {
   game.shotMode = true;
+  if (SHOT === 'recap') {
+    const frames = captureRecapFrames(game);
+    const rc = document.createElement('canvas'); rc.width = 1280; rc.height = 720;
+    paintRaceRecap(rc.getContext('2d'), frames);
+    const ctx = renderer.ctx, v = renderer.view;
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = PALETTE.night; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    ctx.setTransform(v.scale, 0, 0, v.scale, v.x, v.y); ctx.drawImage(rc, 0, 0);
+    window.__shotReady = true;
+    return;
+  }
   const s = stageShot(SHOT, game);
   game.state = s.state; game.banner = s.banner; game.toast = s.toast; game.worldOpts = s.worldOpts || { warmOverlay: 0 };
   renderer.setCameraMode(START_CHASE && s.state !== 'results' ? 'chase' : 'full', race, true);

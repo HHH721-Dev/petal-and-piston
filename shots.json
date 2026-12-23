@@ -1,6 +1,7 @@
 [
-  { "name": "1-grid.jpg", "query": "?shot=grid&seed=1" },
-  { "name": "2-race.jpg", "query": "?shot=race&seed=1&cam=chase" },
-  { "name": "3-item.jpg", "query": "?shot=item&seed=1&cam=chase" },
-  { "name": "4-finish.jpg", "query": "?shot=win&seed=1" }
+  { "name": "1-recap.jpg", "query": "?shot=recap" },
+  { "name": "2-grid.jpg", "query": "?shot=grid&seed=1" },
+  { "name": "3-race.jpg", "query": "?shot=race&seed=1&cam=chase" },
+  { "name": "4-item.jpg", "query": "?shot=item&seed=1&cam=chase" },
+  { "name": "5-finish.jpg", "query": "?shot=win&seed=1" }
 ]

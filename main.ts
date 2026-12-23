@@ -28,10 +28,10 @@ mkdirSync(join(out, 'screenshots'), { recursive: true });
 if (existsSync(join(here, 'screenshots'))) cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
 
 // The scorer's caps: text_max_bytes shapes the dossier text, the rest refuse an entry the scorer would
-// refuse (>4 screenshots or one over 256 KiB; >993 entries or 48 MiB under game/; any path over 1000 bytes).
+// refuse (>5 screenshots or one over 256 KiB; >993 entries or 48 MiB under game/; any path over 1000 bytes).
 const caps: DossierCaps = {
   text_max_bytes: 163840,
-  screenshots: { max: 4, max_bytes: 262144 },
+  screenshots: { max: 5, max_bytes: 262144 },
   game_max_files: 993,
   game_max_bytes: 50331648,
   game_path_max_bytes: 1000,

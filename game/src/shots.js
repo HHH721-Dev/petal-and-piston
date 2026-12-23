@@ -205,3 +205,24 @@ function stageShot(name, game) {
   out.worldOpts = { warmOverlay: 1 };
   return out;
 }
+function captureRecapFrames(game) {
+  const specs = [
+    { key: 'grid', mode: 'full', title: 'THE START', caption: 'six karts, one clean launch' },
+    { key: 'race', mode: 'chase', title: 'DRIFT TURBO', caption: 'hold SPACE, release to boost' },
+    { key: 'item', mode: 'chase', title: 'ITEM: FIREFLY', caption: 'hidden pods roll a boost' },
+    { key: 'win', mode: 'full', title: 'FINISH 1ST', caption: '3 laps, you take the flag' },
+  ];
+  const live = game.renderer.ctx.canvas, prevTime = game.time, frames = [];
+  for (const spec of specs) {
+    const s = stageShot(spec.key, game);
+    game.state = s.state; game.banner = s.banner; game.toast = s.toast; game.worldOpts = s.worldOpts || { warmOverlay: 0 };
+    game.renderer.setCameraMode(spec.mode, game.race, true);
+    game.time = 1.5; game.finishTime = 0; game.resultsTime = 0;
+    for (let k = 0; k < 3; k += 1) { game.time += 1 / 60; render(1 / 60); }
+    const canvas = document.createElement('canvas'); canvas.width = 1280; canvas.height = 720;
+    canvas.getContext('2d').drawImage(live, 0, 0, live.width, live.height, 0, 0, 1280, 720);
+    frames.push({ canvas, title: spec.title, caption: spec.caption });
+  }
+  game.time = prevTime;
+  return frames;
+}

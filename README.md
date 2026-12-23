@@ -94,16 +94,21 @@ environments.
 | `effects.js` | Particles, skid trails, bursts, rings, ambient fireflies, screen shake |
 | `audio.js` | WebAudio engine/hiss loops and synthesized one-shots/fanfare |
 | `input.js` | Keyboard + touch input, latched one-shot actions (including `C` camera toggle) |
-| `scenery.js` | Static diorama painter (lawn, track, curbs, checker, grid, hedges, glasshouse, pond, soil bed, flowers, lanterns) |
+| `scenery.js` | Static diorama painter (lawn, track, curbs, checker, grid, hedges, glasshouse, pond, soil bed, flowers, lanterns) and `paintRaceRecap` four-panel poster |
 | `render.js` | Dynamic layer: camera transform (full/chase), scenery blit, koi, pods, trails, hornets, kart sprites, flames, shields, drift meters, particles/fireflies, vignette |
 | `hud.js` | HUD tickets/standings/item slot, event subline, banners, countdown mechanics strapline, drift/shortcut mechanic pills, emblem/icons, title, pause, FINISH, results |
 | `race.js` | Race rules + fixed-step simulation, countdown/rocket start, laps, standings, fast-forward to results |
-| `shots.js` | Deterministic screenshot staging (`?shot=`, camera chosen by `&cam=chase`) and autopilot helpers |
+| `shots.js` | Deterministic screenshot staging (`?shot=`, camera chosen by `&cam=chase`), `captureRecapFrames` for the recap cover, and autopilot helpers |
 | `main.js` | Boot, state machine, fixed-step loop, screenshot/test query flags, `window.__petal` debug API |
 
 ## Screenshot states (`?shot=name`, deterministic real simulation)
 
-- `grid` — cover: countdown on the start grid with all six karts, checker line, pods, full HUD,
+`screenshots/1-recap.jpg` is the cover screenshot.
+
+- `recap` — four-panel race-recap cover: real frames of the start grid, drift + Hornet race,
+  Firefly boost on the soil shortcut, and the 1ST results, labelled in a race-poster frame with
+  the finish goal (`3 LAPS · 6 KARTS · FINISH 1ST OF 6`), item strip and control hint.
+- `grid` — countdown on the start grid with all six karts, checker line, pods, full HUD,
   LAP 1/3, POS 6/6, standings, ITEM slot, the "MIDNIGHT GARDEN GRAND PRIX" event subline, the
   mechanics strip "DRIFT TURBO · HOMING HORNET · DEWDROP SHIELD · SOIL CUT", the neutral
   `SOIL BED` sign, and a big "3" over the right garden.
@@ -119,7 +124,7 @@ environments.
   winner/ticket, total time, best lap, full 6-kart standings with the player row reading "You"
   (no duplicated "(you)"), fastest-lap highlight and warm garden scene behind.
 
-`shots.json` lists these four queries (`screenshots/1-grid.jpg` … `4-finish.jpg`); add `&cam=chase`
+`shots.json` lists these five queries (`screenshots/1-recap.jpg` … `5-finish.jpg`); add `&cam=chase`
 to a shot query to stage the same state with the chase camera snapped to the player (`cam=full` or
 omitted stays full-circuit). Test hooks:
 `?test=autopilot` lets the shared AI brain drive the player through the same physics (add
